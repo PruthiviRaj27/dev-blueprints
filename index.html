@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevFlow Atlas — Interactive Technical &amp; Architecture Flow Explorers</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --live: #10b981;
+      --soon: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 2.5rem 1.25rem 2rem;
+      border-bottom: 1px solid var(--border);
+      background: radial-gradient(circle at top center, rgba(56, 189, 248, 0.12), transparent 65%), #0f172a;
+    }
+
+    .container {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .gh-link {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .gh-link:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .hero {
+      max-width: 680px;
+      margin-bottom: 1.75rem;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 4vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 0.65rem;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    button.pill {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.42rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button.pill:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    button.pill.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .search-input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      min-width: 240px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    main {
+      flex: 1;
+      padding: 2rem 1.25rem 3rem;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.1rem;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    a.card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .card.disabled {
+      opacity: 0.72;
+      cursor: default;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .category-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .status-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--live);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .status-badge.soon {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--soon);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .card h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    .card p {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .topics-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .topic-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .card.disabled .card-footer {
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      display: none;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 1.25rem;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="top-bar">
+        <a href="./" class="brand">
+          <span class="brand-dot"></span>
+          <span>DevFlow Atlas</span>
+        </a>
+        <a href="https://github.com" target="_blank" rel="noopener" class="gh-link">GitHub Repository &nearr;</a>
+      </div>
+
+      <div class="hero">
+        <h1>Interactive Architecture &amp; Syntax Flow Explorers</h1>
+        <p>Visual, clickable reference trees with live syntax inspectors for databases, cloud infrastructure, and developer workflows.</p>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-pills" id="categoryFilters">
+          <button class="pill active" data-cat="all">All Explorers</button>
+          <button class="pill" data-cat="Database">Database</button>
+          <button class="pill" data-cat="Cloud">Cloud</button>
+          <button class="pill" data-cat="DevOps">DevOps &amp; Git</button>
+        </div>
+        <input type="text" id="searchInput" class="search-input" placeholder="Search topic (e.g. SQL, IAM, Git)..." />
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <div class="cards-grid" id="cardsGrid"></div>
+      <div class="empty-state" id="emptyState">No matching flow explorers found. Try clearing your filter or search term.</div>
+    </div>
+  </main>
+
+  <footer>
+    Built as static zero-dependency HTML/CSS/JS pages • Hosted on GitHub Pages
+  </footer>
+
+  <script>
+    // Add new interactive explorers to this array as you build them
+    const FLOW_MODULES = [
+      {
+        title: "SQL Ecosystem & Access Control Flow",
+        category: "Database",
+        status: "live",
+        href: "./sql/",
+        description: "Explore DCL, DDL, DML, and TCL commands, logical query execution order, WHILE/CASE control flow, and top-down permission tiers from Instance to Row.",
+        tags: ["GRANT / REVOKE", "FROM → WHERE", "WHILE / CASE", "Schema / RLS"]
+      },
+      {
+        title: "GCP Cloud SQL & IAM Architecture",
+        category: "Cloud",
+        status: "soon",
+        href: "./gcp/",
+        description: "Interactive guide to Cloud SQL user creation, IAM database authentication, Auth Proxy vs. Private IP connections, and service account roles.",
+        tags: ["Cloud SQL", "IAM Roles", "Auth Proxy", "gcloud CLI"]
+      },
+      {
+        title: "Git Branching & History Flow",
+        category: "DevOps",
+        status: "soon",
+        href: "./git/",
+        description: "Visual tree comparing merge, rebase, cherry-pick, reset modes, and stash workflows with safe recovery commands.",
+        tags: ["rebase vs merge", "reset --soft/hard", "cherry-pick", "reflog"]
+      },
+      {
+        title: "Docker & Container Lifecycle",
+        category: "DevOps",
+        status: "soon",
+        href: "./docker/",
+        description: "Step-by-step flow from Dockerfile build stages and image layers to container networking, volumes, and Compose orchestration.",
+        tags: ["Multi-stage Build", "Volumes", "Bridge Network", "Compose"]
+      }
+    ];
+
+    let activeCategory = "all";
+    let searchQuery = "";
+
+    const cardsGrid = document.getElementById("cardsGrid");
+    const emptyState = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilters = document.getElementById("categoryFilters");
+
+    function renderCards() {
+      cardsGrid.innerHTML = "";
+
+      const filtered = FLOW_MODULES.filter((item) => {
+        const matchesCat = activeCategory === "all" || item.category === activeCategory;
+        if (!matchesCat) return false;
+        if (!searchQuery) return true;
+
+        const q = searchQuery.toLowerCase();
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          item.tags.some((t) => t.toLowerCase().includes(q))
+        );
+      });
+
+      emptyState.style.display = filtered.length === 0 ? "block" : "none";
+
+      filtered.forEach((item) => {
+        const isLive = item.status === "live";
+        const card = document.createElement(isLive ? "a" : "div");
+        card.className = `card ${isLive ? "" : "disabled"}`;
+        if (isLive) {
+          card.href = item.href;
+        }
+
+        const tagsHtml = item.tags.map((t) => `<span class="topic-chip">${t}</span>`).join("");
+
+        card.innerHTML = `
+          <div>
+            <div class="card-top">
+              <span class="category-tag">${item.category}</span>
+              <span class="status-badge ${isLive ? "" : "soon"}">${isLive ? "Live Explorer" : "Coming Soon"}</span>
+            </div>
+            <h2 style="margin-top: 0.65rem;">${item.title}</h2>
+            <p>${item.description}</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.9rem;">
+            <div class="topics-list">${tagsHtml}</div>
+            <div class="card-footer">
+              <span>${isLive ? "Open Flow Explorer" : "Planned Module"}</span>
+              <span>${isLive ? "&rarr;" : "&#9711;"}</span>
+            </div>
+          </div>
+        `;
+
+        cardsGrid.appendChild(card);
+      });
+    }
+
+    categoryFilters.addEventListener("click", (e) => {
+      if (!e.target.matches("button.pill")) return;
+      document.querySelectorAll(".pill").forEach((btn) => btn.classList.remove("active"));
+      e.target.classList.add("active");
+      activeCategory = e.target.dataset.cat;
+      renderCards();
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim();
+      renderCards();
+    });
+
+    renderCards();
+  </script>
+</body>
+</html>
