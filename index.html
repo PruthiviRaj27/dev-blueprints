@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DevFlow Atlas — Interactive Technical &amp; Architecture Flow Explorers</title>
+  <title>Dev Blueprints — Interactive Architecture &amp; Syntax Flow Explorers</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -58,7 +58,7 @@
       align-items: center;
       gap: 0.6rem;
       font-weight: 800;
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       letter-spacing: -0.02em;
       color: var(--text);
       text-decoration: none;
@@ -293,24 +293,24 @@
       <div class="top-bar">
         <a href="./" class="brand">
           <span class="brand-dot"></span>
-          <span>DevFlow Atlas</span>
+          <span>dev-blueprints</span>
         </a>
-        <a href="https://github.com" target="_blank" rel="noopener" class="gh-link">GitHub Repository &nearr;</a>
+        <a href="https://github.com" target="_blank" rel="noopener" class="gh-link">GitHub &nearr;</a>
       </div>
 
       <div class="hero">
-        <h1>Interactive Architecture &amp; Syntax Flow Explorers</h1>
-        <p>Visual, clickable reference trees with live syntax inspectors for databases, cloud infrastructure, and developer workflows.</p>
+        <h1>Interactive Architecture &amp; Syntax Blueprints</h1>
+        <p>Clickable flow trees and live code inspectors for databases, cloud permissions, and developer workflows.</p>
       </div>
 
       <div class="toolbar">
         <div class="filter-pills" id="categoryFilters">
-          <button class="pill active" data-cat="all">All Explorers</button>
+          <button class="pill active" data-cat="all">All Blueprints</button>
           <button class="pill" data-cat="Database">Database</button>
           <button class="pill" data-cat="Cloud">Cloud</button>
           <button class="pill" data-cat="DevOps">DevOps &amp; Git</button>
         </div>
-        <input type="text" id="searchInput" class="search-input" placeholder="Search topic (e.g. SQL, IAM, Git)..." />
+        <input type="text" id="searchInput" class="search-input" placeholder="Search blueprint (e.g. SQL, IAM, Git)..." />
       </div>
     </div>
   </header>
@@ -318,17 +318,16 @@
   <main>
     <div class="container">
       <div class="cards-grid" id="cardsGrid"></div>
-      <div class="empty-state" id="emptyState">No matching flow explorers found. Try clearing your filter or search term.</div>
+      <div class="empty-state" id="emptyState">No matching blueprints found. Try clearing your filter or search term.</div>
     </div>
   </main>
 
   <footer>
-    Built as static zero-dependency HTML/CSS/JS pages • Hosted on GitHub Pages
+    dev-blueprints • Static zero-dependency HTML/CSS/JS reference hub
   </footer>
 
   <script>
-    // Add new interactive explorers to this array as you build them
-    const FLOW_MODULES = [
+    const BLUEPRINTS = [
       {
         title: "SQL Ecosystem & Access Control Flow",
         category: "Database",
@@ -342,7 +341,7 @@
         category: "Cloud",
         status: "soon",
         href: "./gcp/",
-        description: "Interactive guide to Cloud SQL user creation, IAM database authentication, Auth Proxy vs. Private IP connections, and service account roles.",
+        description: "Interactive blueprint for Cloud SQL user creation, IAM database authentication, Auth Proxy vs. Private IP connections, and service account roles.",
         tags: ["Cloud SQL", "IAM Roles", "Auth Proxy", "gcloud CLI"]
       },
       {
@@ -374,7 +373,7 @@
     function renderCards() {
       cardsGrid.innerHTML = "";
 
-      const filtered = FLOW_MODULES.filter((item) => {
+      const filtered = BLUEPRINTS.filter((item) => {
         const matchesCat = activeCategory === "all" || item.category === activeCategory;
         if (!matchesCat) return false;
         if (!searchQuery) return true;
@@ -404,7 +403,7 @@
           <div>
             <div class="card-top">
               <span class="category-tag">${item.category}</span>
-              <span class="status-badge ${isLive ? "" : "soon"}">${isLive ? "Live Explorer" : "Coming Soon"}</span>
+              <span class="status-badge ${isLive ? "" : "soon"}">${isLive ? "Live Blueprint" : "Coming Soon"}</span>
             </div>
             <h2 style="margin-top: 0.65rem;">${item.title}</h2>
             <p>${item.description}</p>
@@ -412,7 +411,7 @@
           <div style="display: flex; flex-direction: column; gap: 0.9rem;">
             <div class="topics-list">${tagsHtml}</div>
             <div class="card-footer">
-              <span>${isLive ? "Open Flow Explorer" : "Planned Module"}</span>
+              <span>${isLive ? "Open Blueprint" : "Planned Blueprint"}</span>
               <span>${isLive ? "&rarr;" : "&#9711;"}</span>
             </div>
           </div>
