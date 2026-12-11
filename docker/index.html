@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>docker — dev-blueprints</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elevated: #11161f;
+      --bg-hover: #161c28;
+      --bg-inset: #080a0f;
+      --border: #232a36;
+      --border-strong: #343e4f;
+      --text: #e6edf3;
+      --text-secondary: #9ba6b5;
+      --text-muted: #6b7687;
+      --accent: #58a6ff;
+      --accent-dim: rgba(88, 166, 255, 0.12);
+      --build: #bc8cff;
+      --opt: #f778ba;
+      --life: #3fb950;
+      --reg: #39c5cf;
+      --store: #d29922;
+      --net: #58a6ff;
+      --guard: #f85149;
+      --compose: #79c0ff;
+      --syn-kw: #ff7b72;
+      --syn-fn: #d2a8ff;
+      --syn-str: #a5d6ff;
+      --syn-num: #79c0ff;
+      --syn-cmt: #6b7687;
+      --syn-op: #8b949e;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Workbench Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .breadcrumb a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.12s ease;
+    }
+
+    .breadcrumb a:hover {
+      color: var(--accent);
+    }
+
+    .breadcrumb .current {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .node-count {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .controls-bar {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filter-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    button.filter-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      padding: 0.32rem 0.68rem;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+
+    button.filter-btn:hover {
+      color: var(--text);
+    }
+
+    button.filter-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.38rem 2.3rem 0.38rem 0.7rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      min-width: 245px;
+      outline: none;
+      transition: border-color 0.12s ease;
+    }
+
+    .search-box::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-box:focus {
+      border-color: var(--accent);
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 0.05rem 0.32rem;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    /* Main Split Workbench */
+    main {
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 430px;
+      gap: 1.25rem;
+      flex: 1;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .inspector {
+        position: static !important;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .search-wrap,
+      .search-box {
+        width: 100%;
+      }
+      .node-count {
+        display: none;
+      }
+    }
+
+    /* Left Pane: Flow Board */
+    .flow-board {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .board-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.55rem 0.85rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .board-bar strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .pillar-section {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .pillar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 1rem;
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pillar-title {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+    }
+
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.85rem;
+      padding: 0.9rem;
+    }
+
+    .group-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .group-label {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .group-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .group-count {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .node-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .hierarchy-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      padding-left: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    button.node-chip {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.36rem 0.65rem;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+      text-align: left;
+    }
+
+    button.node-chip:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    button.node-chip.selected {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .hierarchy-flow button.node-chip {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .step-tag {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    button.node-chip.selected .step-tag {
+      color: var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.25rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+    }
+
+    /* Right Pane: IDE-Style Inspector */
+    .inspector {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      position: sticky;
+      top: 6.4rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inspector-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 0.9rem;
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .inspector-file {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .inspector-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .inspector-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .inspector h2 {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 0.15rem;
+    }
+
+    .inspector-desc {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .meta-table {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg-inset);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      overflow: hidden;
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meta-row:last-child {
+      border-bottom: none;
+    }
+
+    .meta-key {
+      padding: 0.42rem 0.65rem;
+      color: var(--text-muted);
+      border-right: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .meta-val {
+      padding: 0.42rem 0.65rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .code-panel {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-inset);
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.42rem 0.75rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    button.copy-btn {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.18rem 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: border-color 0.12s ease, color 0.12s ease;
+    }
+
+    button.copy-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .code-lines {
+      padding: 0.75rem 0;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.55;
+    }
+
+    .code-line {
+      display: flex;
+      padding: 0 0.85rem 0 0;
+    }
+
+    .line-num {
+      user-select: none;
+      width: 2.3rem;
+      padding-right: 0.75rem;
+      text-align: right;
+      color: var(--text-muted);
+      opacity: 0.65;
+      flex-shrink: 0;
+    }
+
+    .line-content {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .tok-kw { color: var(--syn-kw); font-weight: 600; }
+    .tok-fn { color: var(--syn-fn); }
+    .tok-str { color: var(--syn-str); }
+    .tok-num { color: var(--syn-num); }
+    .tok-cmt { color: var(--syn-cmt); font-style: italic; }
+    .tok-op { color: var(--syn-op); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 0.85rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="topbar-inner">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">~/dev-blueprints</a>
+          <span>/</span>
+          <span class="current">docker</span>
+        </nav>
+        <div class="topbar-meta">
+          <span class="node-count" id="nodeCount">0 nodes</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="filter-tabs" id="filterButtons" role="tablist" aria-label="Docker pillars">
+        <button class="filter-btn active" data-pillar="all" role="tab" aria-selected="true">all</button>
+        <button class="filter-btn" data-pillar="build" role="tab" aria-selected="false">1. dockerfile</button>
+        <button class="filter-btn" data-pillar="lifecycle" role="tab" aria-selected="false">2. lifecycle</button>
+        <button class="filter-btn" data-pillar="runtime" role="tab" aria-selected="false">3. storage-net</button>
+        <button class="filter-btn" data-pillar="compose" role="tab" aria-selected="false">4. compose</button>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="searchInput" class="search-box" placeholder="Filter Docker (FROM, volume, compose)..." aria-label="Filter Docker nodes" />
+        <span class="kbd-hint">/</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="flow-board" id="flowBoard"></section>
+
+    <aside class="inspector" id="inspector" aria-label="Docker Syntax Inspector">
+      <div class="inspector-bar">
+        <span class="inspector-file" id="inspBarTitle">inspector :: Dockerfile</span>
+        <span id="inspPillarBadge">pillar 1</span>
+      </div>
+      <div class="inspector-body">
+        <div>
+          <div class="inspector-tag" id="inspCategory"></div>
+          <h2 id="inspTitle"></h2>
+        </div>
+        <p class="inspector-desc" id="inspDesc"></p>
+        <div class="meta-table">
+          <div class="meta-row">
+            <div class="meta-key">scope</div>
+            <div class="meta-val" id="inspScope"></div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-key">group</div>
+            <div class="meta-val" id="inspGroup"></div>
+          </div>
+        </div>
+        <div class="code-panel">
+          <div class="code-header">
+            <span id="inspFilename">Dockerfile</span>
+            <button class="copy-btn" id="copyBtn" type="button">copy</button>
+          </div>
+          <div class="code-lines" id="inspCode"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>docker &amp; container lifecycle blueprint</span>
+      <span>press / to search · esc to reset</span>
+    </div>
+  </footer>
+
+  <script>
+    const DOCKER_DATA = [
+      {
+        id: "build",
+        title: "1. Dockerfile & Image Build Layers",
+        badge: "build-time blueprint",
+        groups: [
+          {
+            name: "Dockerfile Instructions",
+            color: "var(--build)",
+            items: [
+              {
+                name: "FROM",
+                scope: "Build Init • Base Image",
+                file: "Dockerfile",
+                desc: "Initializes a new build stage and sets the base image (pin exact versions or digests for reproducible builds).",
+                code: "FROM node:22-alpine AS builder\nWORKDIR /app"
+              },
+              {
+                name: "WORKDIR & COPY",
+                scope: "Layer Cache • Context Transfer",
+                file: "Dockerfile",
+                desc: "Sets the working directory inside the image and copies dependency manifests before source code to maximize layer cache hits.",
+                code: "WORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . ."
+              },
+              {
+                name: "RUN",
+                scope: "Build Step • Immutable Layer",
+                file: "Dockerfile",
+                desc: "Executes shell commands at build time and commits the filesystem diff as a cached read-only image layer.",
+                code: "RUN apk add --no-cache curl \\\n  && npm run build \\\n  && npm prune --omit=dev"
+              },
+              {
+                name: "ARG vs ENV",
+                scope: "Variables • Build vs Runtime",
+                file: "Dockerfile",
+                desc: "ARG exists only during docker build (unless persisted via ENV); ENV remains available to running containers.",
+                code: "ARG APP_VERSION=1.0.0\nENV NODE_ENV=production \\\n    APP_VERSION=${APP_VERSION}"
+              },
+              {
+                name: "EXPOSE",
+                scope: "Metadata • Port Declaration",
+                file: "Dockerfile",
+                desc: "Documents which port the containerized service listens on; does not publish the port to the host without -p or -P.",
+                code: "EXPOSE 8080/tcp"
+              },
+              {
+                name: "CMD vs ENTRYPOINT",
+                scope: "Runtime • Process Boot",
+                file: "Dockerfile",
+                desc: "ENTRYPOINT fixes the main executable; CMD supplies default arguments (or default command) that can be overridden at docker run.",
+                code: "ENTRYPOINT [\"node\"]\nCMD [\"dist/server.js\"]"
+              }
+            ]
+          },
+          {
+            name: "Optimization & Security",
+            color: "var(--opt)",
+            items: [
+              {
+                name: "Multi-stage Build",
+                scope: "Build Pattern • Minimal Runtime",
+                file: "Dockerfile",
+                desc: "Compiles assets in a heavy builder stage and copies only compiled artifacts into a slim final image, shrinking image size and attack surface.",
+                code: "FROM golang:1.23-alpine AS builder\nWORKDIR /src\nCOPY . .\nRUN go build -o /out/api ./cmd/api\n\nFROM gcr.io/distroless/static:nonroot\nCOPY --from=builder /out/api /api\nENTRYPOINT [\"/api\"]"
+              },
+              {
+                name: ".dockerignore",
+                scope: "Build Context • Exclusion Rules",
+                file: ".dockerignore",
+                desc: "Prevents local secrets, .git history, and node_modules from being sent to the Docker daemon and leaking into image layers.",
+                code: ".git\n.env*\nnode_modules\ndist\n*.log"
+              },
+              {
+                name: "USER (Non-root)",
+                scope: "Hardening • Least Privilege",
+                file: "Dockerfile",
+                desc: "Switches the container runtime away from UID 0 (root) to an unprivileged user before executing the application.",
+                code: "RUN addgroup -S app && adduser -S app -G app\nCOPY --chown=app:app --from=builder /app/dist ./dist\nUSER app\nCMD [\"node\", \"dist/server.js\"]"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "lifecycle",
+        title: "2. Image & Container Lifecycle",
+        badge: "build -> run -> inspect -> cleanup",
+        groups: [
+          {
+            name: "Container State Pipeline",
+            color: "var(--life)",
+            isFlow: true,
+            items: [
+              {
+                name: "docker build",
+                scope: "Step 1 • Image Assembly",
+                file: "terminal.sh",
+                desc: "Reads the Dockerfile and build context, executes instructions layer by layer, and tags the resulting read-only image.",
+                code: "docker build -t myapp:1.0.0 -f Dockerfile ."
+              },
+              {
+                name: "docker create",
+                scope: "Step 2 • Writable Layer",
+                file: "terminal.sh",
+                desc: "Allocates a thin read-write filesystem layer and configures namespaces/cgroups without starting the main process.",
+                code: "docker create --name api -p 8080:8080 myapp:1.0.0"
+              },
+              {
+                name: "docker run",
+                scope: "Step 3 • Create + Start",
+                file: "terminal.sh",
+                desc: "Combines create and start in one command, spawning the container process in detached (-d) or interactive (-it) mode.",
+                code: "docker run -d --name api \\\n  -p 8080:8080 \\\n  -e NODE_ENV=production \\\n  myapp:1.0.0"
+              },
+              {
+                name: "docker exec / logs",
+                scope: "Step 4 • Live Debug",
+                file: "terminal.sh",
+                desc: "Inspects stdout/stderr streams or runs an interactive shell inside an already-running container.",
+                code: "docker logs -f --tail 100 api\ndocker exec -it api sh"
+              },
+              {
+                name: "docker stop / kill",
+                scope: "Step 5 • Termination",
+                file: "terminal.sh",
+                desc: "Sends SIGTERM so the process can flush connections cleanly, falling back to SIGKILL after the grace period (-t).",
+                code: "docker stop -t 15 api\n# Force immediate halt if hung:\ndocker kill api"
+              },
+              {
+                name: "docker rm / rmi",
+                scope: "Step 6 • Removal",
+                file: "terminal.sh",
+                desc: "Deletes stopped containers and their writable layers, or removes unused local images.",
+                code: "docker rm api\ndocker rmi myapp:1.0.0"
+              }
+            ]
+          },
+          {
+            name: "Registry & Cache Operations",
+            color: "var(--reg)",
+            items: [
+              {
+                name: "docker tag / push",
+                scope: "Distribution • Registry Upload",
+                file: "terminal.sh",
+                desc: "Aliases a local image with a registry/repository reference and pushes missing layers to a remote registry.",
+                code: "docker tag myapp:1.0.0 ghcr.io/org/myapp:1.0.0\ndocker push ghcr.io/org/myapp:1.0.0"
+              },
+              {
+                name: "docker pull",
+                scope: "Distribution • Registry Fetch",
+                file: "terminal.sh",
+                desc: "Downloads image manifest and layers from a registry before creating containers.",
+                code: "docker pull postgres:16-alpine"
+              },
+              {
+                name: "docker system prune",
+                scope: "Housekeeping • Disk Reclaim",
+                file: "terminal.sh",
+                desc: "Removes stopped containers, dangling images, unused networks, and build cache.",
+                code: "docker system df\ndocker system prune -af --volumes"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "runtime",
+        title: "3. Storage, Networking & Runtime Guards",
+        badge: "volumes / bridge / cgroups",
+        groups: [
+          {
+            name: "Storage & Persistence",
+            color: "var(--store)",
+            items: [
+              {
+                name: "Named Volume",
+                scope: "Persistent • Docker Managed",
+                file: "terminal.sh",
+                desc: "Stores durable state (databases, uploads) in a Docker-managed path that survives container removal.",
+                code: "docker volume create pgdata\ndocker run -d --name db \\\n  -v pgdata:/var/lib/postgresql/data \\\n  postgres:16-alpine"
+              },
+              {
+                name: "Bind Mount",
+                scope: "Host Sync • Local Dev",
+                file: "terminal.sh",
+                desc: "Maps a host directory directly into the container for live code reloads or injecting local config files.",
+                code: "docker run --rm -it \\\n  -v \"$(pwd)/src:/app/src:ro\" \\\n  myapp:dev"
+              },
+              {
+                name: "tmpfs Mount",
+                scope: "Ephemeral • RAM Only",
+                file: "terminal.sh",
+                desc: "Keeps sensitive or transient scratch data strictly in host memory without writing to disk.",
+                code: "docker run -d \\\n  --mount type=tmpfs,destination=/run/secrets,tmpfs-size=64m \\\n  myapp:1.0.0"
+              }
+            ]
+          },
+          {
+            name: "Container Networking",
+            color: "var(--net)",
+            items: [
+              {
+                name: "Bridge Network",
+                scope: "Isolated • Embedded DNS",
+                file: "terminal.sh",
+                desc: "User-defined bridge networks isolate container groups and provide automatic DNS resolution by container name.",
+                code: "docker network create app-net\ndocker run -d --name db --network app-net postgres:16-alpine\ndocker run -d --name api --network app-net -e DB_HOST=db myapp:1.0.0"
+              },
+              {
+                name: "Port Mapping (-p)",
+                scope: "Ingress • Host:Container",
+                file: "terminal.sh",
+                desc: "Binds a host interface and port to a container port (bind 127.0.0.1 to keep services local-only).",
+                code: "docker run -d -p 127.0.0.1:8080:80 nginx:alpine"
+              },
+              {
+                name: "Host Network",
+                scope: "Direct Stack • Linux Only",
+                file: "terminal.sh",
+                desc: "Removes network isolation between the container and Docker host so the container shares host ports directly.",
+                code: "docker run -d --network host prom/node-exporter"
+              }
+            ]
+          },
+          {
+            name: "Runtime Guards & Limits",
+            color: "var(--guard)",
+            items: [
+              {
+                name: "HEALTHCHECK & --restart",
+                scope: "Reliability • Auto-Recovery",
+                file: "Dockerfile",
+                desc: "Probes container readiness inside the image and pairs with restart policies to recover from crashes or host reboots.",
+                code: "HEALTHCHECK --interval=30s --timeout=3s --retries=3 \\\n  CMD wget -qO- http://localhost:8080/health || exit 1"
+              },
+              {
+                name: "--cpus & --memory",
+                scope: "cgroups • Resource Quotas",
+                file: "terminal.sh",
+                desc: "Caps CPU shares and RAM usage so a runaway container cannot starve neighboring services on the host.",
+                code: "docker run -d --name api \\\n  --cpus=\"1.5\" --memory=\"512m\" \\\n  --restart=unless-stopped myapp:1.0.0"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "compose",
+        title: "4. Docker Compose & Multi-Container Stack",
+        badge: "compose.yaml workflow",
+        groups: [
+          {
+            name: "Compose Orchestration Flow",
+            color: "var(--compose)",
+            isFlow: true,
+            items: [
+              {
+                name: "services:",
+                scope: "Spec 1 • Stack Topology",
+                file: "compose.yaml",
+                desc: "Declares each container's build context or image, ports, environment variables, and restart policy in one manifest.",
+                code: "services:\n  api:\n    build: .\n    ports:\n      - \"8080:8080\"\n    environment:\n      DATABASE_URL: postgres://app:secret@db:5432/appdb"
+              },
+              {
+                name: "depends_on + healthcheck",
+                scope: "Spec 2 • Ordered Startup",
+                file: "compose.yaml",
+                desc: "Waits until upstream dependencies (like Postgres) pass their healthcheck before starting the application container.",
+                code: "  api:\n    depends_on:\n      db:\n        condition: service_healthy\n  db:\n    image: postgres:16-alpine\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U app\"]\n      interval: 5s\n      retries: 5"
+              },
+              {
+                name: "volumes & networks",
+                scope: "Spec 3 • Shared Plumbing",
+                file: "compose.yaml",
+                desc: "Defines named persistent volumes and private internal networks shared across services in the Compose project.",
+                code: "volumes:\n  pgdata:\n\nnetworks:\n  backend:\n    driver: bridge"
+              },
+              {
+                name: "docker compose up -d",
+                scope: "Run 4 • Build & Boot Stack",
+                file: "terminal.sh",
+                desc: "Creates networks/volumes, builds changed images, and starts all services in detached mode.",
+                code: "docker compose up -d --build"
+              },
+              {
+                name: "docker compose ps / logs",
+                scope: "Inspect 5 • Status & Logs",
+                file: "terminal.sh",
+                desc: "Checks container health states and aggregates color-coded logs for one or all services.",
+                code: "docker compose ps\ndocker compose logs -f api db"
+              },
+              {
+                name: "docker compose down",
+                scope: "Teardown 6 • Stop & Clean",
+                file: "terminal.sh",
+                desc: "Stops and removes containers and networks created by up (add -v only when you also want to wipe named volumes).",
+                code: "docker compose down\n# Wipe containers, networks, and named volumes:\ndocker compose down -v"
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const DOCKERFILE_KW = new Set([
+      "FROM", "AS", "WORKDIR", "COPY", "ADD", "RUN", "CMD", "ENTRYPOINT",
+      "ENV", "ARG", "EXPOSE", "USER", "VOLUME", "HEALTHCHECK", "LABEL"
+    ]);
+
+    const CLI_KW = new Set([
+      "docker", "compose", "build", "create", "run", "start", "stop", "kill",
+      "exec", "logs", "rm", "rmi", "tag", "push", "pull", "system", "prune",
+      "df", "volume", "network", "up", "down", "ps", "apk", "npm", "go",
+      "addgroup", "adduser", "wget", "exit"
+    ]);
+
+    const YAML_KEYS = new Set([
+      "services", "build", "image", "ports", "environment", "depends_on",
+      "condition", "healthcheck", "test", "interval", "retries", "volumes",
+      "networks", "driver"
+    ]);
+
+    let activePillar = "all";
+    let searchQuery = "";
+    let selectedName = DOCKER_DATA[0].groups[0].items[0].name;
+    let currentCodeText = "";
+
+    const flowBoard = document.getElementById("flowBoard");
+    const searchInput = document.getElementById("searchInput");
+    const filterButtons = document.getElementById("filterButtons");
+    const nodeCountEl = document.getElementById("nodeCount");
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function highlightLine(line) {
+      const trimmed = line.trimStart();
+      if (trimmed.startsWith("#")) {
+        return `<span class="tok-cmt">${escapeHtml(line)}</span>`;
+      }
+
+      const tokenRegex = /("[^"]*"|'[^']*'|`[^`]*`|--?[A-Za-z0-9-]+|\b[A-Za-z_][A-Za-z0-9_.-]*:?|\b\d+(?:\.\d+)?[a-zA-Z]*\b|[[\](),=&|:\\])/g;
+      let result = "";
+      let lastIndex = 0;
+
+      for (const match of line.matchAll(tokenRegex)) {
+        const idx = match.index;
+        if (idx > lastIndex) {
+          result += escapeHtml(line.slice(lastIndex, idx));
+        }
+
+        const token = match[0];
+        const escaped = escapeHtml(token);
+
+        if (token.startsWith("\"") || token.startsWith("'") || token.startsWith("`")) {
+          result += `<span class="tok-str">${escaped}</span>`;
+        } else if (token.startsWith("-")) {
+          result += `<span class="tok-fn">${escaped}</span>`;
+        } else if (token.endsWith(":") && YAML_KEYS.has(token.slice(0, -1))) {
+          result += `<span class="tok-kw">${escaped}</span>`;
+        } else if (DOCKERFILE_KW.has(token) || CLI_KW.has(token)) {
+          result += `<span class="tok-kw">${escaped}</span>`;
+        } else if (/^\d/.test(token)) {
+          result += `<span class="tok-num">${escaped}</span>`;
+        } else if (/^[[\](),=&|:\\]+$/.test(token)) {
+          result += `<span class="tok-op">${escaped}</span>`;
+        } else {
+          result += escaped;
+        }
+
+        lastIndex = idx + token.length;
+      }
+
+      if (lastIndex < line.length) {
+        result += escapeHtml(line.slice(lastIndex));
+      }
+      return result || " ";
+    }
+
+    function renderCodeBlock(code) {
+      currentCodeText = code;
+      const codeContainer = document.getElementById("inspCode");
+      codeContainer.innerHTML = "";
+
+      code.split("\n").forEach((line, idx) => {
+        const row = document.createElement("div");
+        row.className = "code-line";
+
+        const num = document.createElement("span");
+        num.className = "line-num";
+        num.textContent = String(idx + 1);
+
+        const content = document.createElement("span");
+        content.className = "line-content";
+        content.innerHTML = highlightLine(line);
+
+        row.append(num, content);
+        codeContainer.appendChild(row);
+      });
+    }
+
+    function updateInspector(pillarTitle, groupName, item) {
+      selectedName = item.name;
+      const pillarNum = pillarTitle.split(".")[0].trim();
+      const filename = item.file || "Dockerfile";
+
+      document.getElementById("inspBarTitle").textContent = `inspector :: ${filename}`;
+      document.getElementById("inspPillarBadge").textContent = `pillar ${pillarNum}`;
+      document.getElementById("inspCategory").textContent = groupName;
+      document.getElementById("inspTitle").textContent = item.name;
+      document.getElementById("inspDesc").textContent = item.desc;
+      document.getElementById("inspScope").textContent = item.scope;
+      document.getElementById("inspGroup").textContent = groupName;
+      document.getElementById("inspFilename").textContent = filename;
+      renderCodeBlock(item.code);
+      renderBoard();
+    }
+
+    function renderBoard() {
+      flowBoard.innerHTML = "";
+
+      let totalVisible = 0;
+      const sections = [];
+
+      DOCKER_DATA.forEach((pillar) => {
+        if (activePillar !== "all" && pillar.id !== activePillar) return;
+
+        const groupsGrid = document.createElement("div");
+        groupsGrid.className = "groups-grid";
+        let hasVisibleItems = false;
+
+        pillar.groups.forEach((group) => {
+          const filteredItems = group.items.filter((item) => {
+            if (!searchQuery) return true;
+            const q = searchQuery.toLowerCase();
+            return (
+              item.name.toLowerCase().includes(q) ||
+              item.desc.toLowerCase().includes(q) ||
+              item.code.toLowerCase().includes(q) ||
+              group.name.toLowerCase().includes(q)
+            );
+          });
+
+          if (filteredItems.length === 0) return;
+          hasVisibleItems = true;
+          totalVisible += filteredItems.length;
+
+          const card = document.createElement("div");
+          card.className = "group-card";
+          card.style.borderLeftColor = group.color;
+
+          const label = document.createElement("div");
+          label.className = "group-label";
+
+          const titleWrap = document.createElement("span");
+          titleWrap.className = "group-title";
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.background = group.color;
+          titleWrap.append(dot, document.createTextNode(group.name));
+
+          const countSpan = document.createElement("span");
+          countSpan.className = "group-count";
+          countSpan.textContent = `${filteredItems.length}`;
+
+          label.append(titleWrap, countSpan);
+          card.appendChild(label);
+
+          const container = document.createElement("div");
+          container.className = group.isFlow ? "hierarchy-flow" : "node-list";
+
+          filteredItems.forEach((item, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `node-chip ${selectedName === item.name ? "selected" : ""}`;
+            if (group.isFlow) {
+              const nameSpan = document.createElement("span");
+              nameSpan.textContent = item.name;
+              const tagSpan = document.createElement("span");
+              tagSpan.className = "step-tag";
+              tagSpan.textContent = item.scope.split("•")[0].trim();
+              btn.append(nameSpan, tagSpan);
+            } else {
+              btn.textContent = item.name;
+            }
+            btn.addEventListener("click", () => updateInspector(pillar.title, group.name, item));
+            container.appendChild(btn);
+
+            if (group.isFlow && idx < filteredItems.length - 1) {
+              const arrow = document.createElement("div");
+              arrow.className = "flow-arrow";
+              arrow.textContent = "↓";
+              container.appendChild(arrow);
+            }
+          });
+
+          card.appendChild(container);
+          groupsGrid.appendChild(card);
+        });
+
+        if (!hasVisibleItems) return;
+
+        const section = document.createElement("div");
+        section.className = "pillar-section";
+
+        const header = document.createElement("div");
+        header.className = "pillar-header";
+
+        const title = document.createElement("div");
+        title.className = "pillar-title";
+        title.textContent = pillar.title;
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = pillar.badge;
+
+        header.append(title, badge);
+        section.append(header, groupsGrid);
+        sections.push(section);
+      });
+
+      nodeCountEl.textContent = `${totalVisible} node${totalVisible === 1 ? "" : "s"}`;
+
+      const bar = document.createElement("div");
+      bar.className = "board-bar";
+      const leftText = document.createElement("span");
+      leftText.innerHTML = "<strong>docker-tree</strong> · select any instruction, command, or compose spec";
+      const rightText = document.createElement("span");
+      rightText.textContent = `${totalVisible} matching`;
+      bar.append(leftText, rightText);
+      flowBoard.appendChild(bar);
+
+      if (sections.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "0 matching Docker nodes. Clear filter or press Esc to reset.";
+        flowBoard.appendChild(empty);
+      } else {
+        sections.forEach((s) => flowBoard.appendChild(s));
+      }
+    }
+
+    filterButtons.addEventListener("click", (e) => {
+      const btn = e.target.closest("button.filter-btn");
+      if (!btn) return;
+      document.querySelectorAll(".filter-btn").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      activePillar = btn.dataset.pillar;
+      renderBoard();
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim();
+      renderBoard();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape" && (document.activeElement === searchInput || searchQuery)) {
+        searchInput.value = "";
+        searchQuery = "";
+        searchInput.blur();
+        renderBoard();
+      }
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      const btn = document.getElementById("copyBtn");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentCodeText).then(() => {
+          btn.textContent = "copied!";
+          setTimeout(() => (btn.textContent = "copy"), 1500);
+        });
+      }
+    });
+
+    // Initialize inspector and board from DOCKER_DATA
+    updateInspector(DOCKER_DATA[0].title, DOCKER_DATA[0].groups[0].name, DOCKER_DATA[0].groups[0].items[0]);
+  </script>
+</body>
+</html>
