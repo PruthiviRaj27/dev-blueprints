@@ -483,14 +483,6 @@
         tags: ["GRANT / REVOKE", "FROM → WHERE", "WHILE / CASE", "Schema / RLS"]
       },
       {
-        title: "GCP Cloud SQL & IAM Architecture",
-        category: "Cloud",
-        status: "soon",
-        href: "./gcp/",
-        description: "Interactive blueprint for Cloud SQL user creation, IAM database authentication, Auth Proxy vs. Private IP connections, and service account roles.",
-        tags: ["Cloud SQL", "IAM Roles", "Auth Proxy", "gcloud CLI"]
-      },
-      {
         title: "Git Branching & History Flow",
         category: "DevOps",
         status: "live",
@@ -537,6 +529,14 @@
         href: "./terraform/",
         description: "End-to-end IaC flow covering init/plan/apply, HCL blocks, for_each vs count, reusable modules, moved/import refactoring, remote state locking, and CI gates.",
         tags: ["init → plan → apply", "for_each & lifecycle", "modules & moved {}", "remote state & lock"]
+      },
+      {
+        title: "CI/CD Pipelines (GitHub · Bitbucket · GitLab)",
+        category: "DevOps",
+        status: "live",
+        href: "./cicd/",
+        description: "Side-by-side blueprint comparing triggers, runners, caching, artifacts, OIDC cloud auth, and deployment gates across GitHub Actions, Bitbucket Pipelines, and GitLab CI.",
+        tags: ["GitHub Actions", "Bitbucket Pipes", "GitLab CI", "OIDC & Env Gates"]
       }
     ];
 
@@ -552,7 +552,7 @@
 
     const liveTotal = BLUEPRINTS.filter((b) => b.status === "live").length;
     const soonTotal = BLUEPRINTS.length - liveTotal;
-    statsChip.textContent = `${liveTotal} live · ${soonTotal} planned`;
+    statsChip.textContent = soonTotal > 0 ? `${liveTotal} live · ${soonTotal} planned` : `${liveTotal} live`;
 
     function renderCards() {
       cardsGrid.innerHTML = "";
