@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>terraform — dev-blueprints</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elevated: #11161f;
+      --bg-hover: #161c28;
+      --bg-inset: #080a0f;
+      --border: #232a36;
+      --border-strong: #343e4f;
+      --text: #e6edf3;
+      --text-secondary: #9ba6b5;
+      --text-muted: #6b7687;
+      --accent: #58a6ff;
+      --accent-dim: rgba(88, 166, 255, 0.12);
+      --life: #3fb950;
+      --drift: #39c5cf;
+      --hcl: #bc8cff;
+      --meta: #f778ba;
+      --mod: #58a6ff;
+      --env: #79c0ff;
+      --state: #d29922;
+      --ci: #f85149;
+      --syn-kw: #ff7b72;
+      --syn-fn: #d2a8ff;
+      --syn-str: #a5d6ff;
+      --syn-var: #ffa657;
+      --syn-num: #79c0ff;
+      --syn-cmt: #6b7687;
+      --syn-op: #8b949e;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Workbench Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .breadcrumb a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.12s ease;
+    }
+
+    .breadcrumb a:hover {
+      color: var(--accent);
+    }
+
+    .breadcrumb .current {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .node-count {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .controls-bar {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filter-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    button.filter-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      padding: 0.32rem 0.68rem;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+
+    button.filter-btn:hover {
+      color: var(--text);
+    }
+
+    button.filter-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.38rem 2.3rem 0.38rem 0.7rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      min-width: 245px;
+      outline: none;
+      transition: border-color 0.12s ease;
+    }
+
+    .search-box::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-box:focus {
+      border-color: var(--accent);
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 0.05rem 0.32rem;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    /* Main Split Workbench */
+    main {
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 435px;
+      gap: 1.25rem;
+      flex: 1;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .inspector {
+        position: static !important;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .search-wrap,
+      .search-box {
+        width: 100%;
+      }
+      .node-count {
+        display: none;
+      }
+    }
+
+    /* Left Pane: Flow Board */
+    .flow-board {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .board-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.55rem 0.85rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .board-bar strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .pillar-section {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .pillar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 1rem;
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pillar-title {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+    }
+
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.85rem;
+      padding: 0.9rem;
+    }
+
+    .group-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .group-label {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .group-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .group-count {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .node-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .hierarchy-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      padding-left: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    button.node-chip {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.36rem 0.65rem;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+      text-align: left;
+    }
+
+    button.node-chip:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    button.node-chip.selected {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .hierarchy-flow button.node-chip {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .step-tag {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    button.node-chip.selected .step-tag {
+      color: var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.25rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+    }
+
+    /* Right Pane: IDE-Style Inspector */
+    .inspector {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      position: sticky;
+      top: 6.4rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inspector-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 0.9rem;
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .inspector-file {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .inspector-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .inspector-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .inspector h2 {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 0.15rem;
+    }
+
+    .inspector-desc {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .meta-table {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg-inset);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      overflow: hidden;
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meta-row:last-child {
+      border-bottom: none;
+    }
+
+    .meta-key {
+      padding: 0.42rem 0.65rem;
+      color: var(--text-muted);
+      border-right: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .meta-val {
+      padding: 0.42rem 0.65rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .code-panel {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-inset);
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.42rem 0.75rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    button.copy-btn {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.18rem 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: border-color 0.12s ease, color 0.12s ease;
+    }
+
+    button.copy-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .code-lines {
+      padding: 0.75rem 0;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.55;
+    }
+
+    .code-line {
+      display: flex;
+      padding: 0 0.85rem 0 0;
+    }
+
+    .line-num {
+      user-select: none;
+      width: 2.3rem;
+      padding-right: 0.75rem;
+      text-align: right;
+      color: var(--text-muted);
+      opacity: 0.65;
+      flex-shrink: 0;
+    }
+
+    .line-content {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .tok-kw { color: var(--syn-kw); font-weight: 600; }
+    .tok-fn { color: var(--syn-fn); }
+    .tok-str { color: var(--syn-str); }
+    .tok-var { color: var(--syn-var); }
+    .tok-num { color: var(--syn-num); }
+    .tok-cmt { color: var(--syn-cmt); font-style: italic; }
+    .tok-op { color: var(--syn-op); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 0.85rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="topbar-inner">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">~/dev-blueprints</a>
+          <span>/</span>
+          <span class="current">terraform</span>
+        </nav>
+        <div class="topbar-meta">
+          <span class="node-count" id="nodeCount">0 nodes</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="filter-tabs" id="filterButtons" role="tablist" aria-label="Terraform pillars">
+        <button class="filter-btn active" data-pillar="all" role="tab" aria-selected="true">all</button>
+        <button class="filter-btn" data-pillar="lifecycle" role="tab" aria-selected="false">1. cli-flow</button>
+        <button class="filter-btn" data-pillar="hcl" role="tab" aria-selected="false">2. hcl-syntax</button>
+        <button class="filter-btn" data-pillar="modules" role="tab" aria-selected="false">3. modules-env</button>
+        <button class="filter-btn" data-pillar="state" role="tab" aria-selected="false">4. state-cicd</button>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="searchInput" class="search-box" placeholder="Filter Terraform (plan, for_each, state)..." aria-label="Filter Terraform nodes" />
+        <span class="kbd-hint">/</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="flow-board" id="flowBoard"></section>
+
+    <aside class="inspector" id="inspector" aria-label="Terraform Syntax Inspector">
+      <div class="inspector-bar">
+        <span class="inspector-file" id="inspBarTitle">inspector :: main.tf</span>
+        <span id="inspPillarBadge">pillar 1</span>
+      </div>
+      <div class="inspector-body">
+        <div>
+          <div class="inspector-tag" id="inspCategory"></div>
+          <h2 id="inspTitle"></h2>
+        </div>
+        <p class="inspector-desc" id="inspDesc"></p>
+        <div class="meta-table">
+          <div class="meta-row">
+            <div class="meta-key">scope</div>
+            <div class="meta-val" id="inspScope"></div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-key">group</div>
+            <div class="meta-val" id="inspGroup"></div>
+          </div>
+        </div>
+        <div class="code-panel">
+          <div class="code-header">
+            <span id="inspFilename">main.tf</span>
+            <button class="copy-btn" id="copyBtn" type="button">copy</button>
+          </div>
+          <div class="code-lines" id="inspCode"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>terraform &amp; hcl infrastructure flow blueprint</span>
+      <span>press / to search · esc to reset</span>
+    </div>
+  </footer>
+
+  <script>
+    const TERRAFORM_DATA = [
+      {
+        id: "lifecycle",
+        title: "1. Core CLI Workflow & Drift Control",
+        badge: "init -> validate -> plan -> apply",
+        groups: [
+          {
+            name: "Standard Provisioning Pipeline",
+            color: "var(--life)",
+            isFlow: true,
+            items: [
+              {
+                name: "terraform init",
+                scope: "Step 1 • Providers & Backend",
+                file: "terminal.sh",
+                desc: "Initializes the working directory, downloads pinned provider plugins, installs modules, and connects the state backend.",
+                code: "terraform init\n# Reconfigure backend or upgrade locked providers:\nterraform init -upgrade"
+              },
+              {
+                name: "terraform fmt & validate",
+                scope: "Step 2 • Format & Type Check",
+                file: "terminal.sh",
+                desc: "Formats .tf files to canonical HCL style (fmt) and validates syntax, variable types, and internal references without cloud API calls.",
+                code: "terraform fmt -recursive -check\nterraform validate"
+              },
+              {
+                name: "terraform plan",
+                scope: "Step 3 • Speculative Diff",
+                file: "terminal.sh",
+                desc: "Refreshes state against real cloud resources and calculates an execution plan (+ create, ~ update, - destroy) saved to a file.",
+                code: "terraform plan -var-file=\"envs/prod.tfvars\" -out=tfplan"
+              },
+              {
+                name: "terraform apply",
+                scope: "Step 4 • Converge & Persist State",
+                file: "terminal.sh",
+                desc: "Executes the dependency DAG in parallel to reach desired state and writes updated resource IDs/attributes to terraform.tfstate.",
+                code: "terraform apply \"tfplan\""
+              },
+              {
+                name: "terraform destroy",
+                scope: "Step 5 • Teardown",
+                file: "terminal.sh",
+                desc: "Destroys all resources tracked in the active state in reverse dependency order (use -target only for emergency surgical fixes).",
+                code: "terraform plan -destroy -var-file=\"envs/dev.tfvars\"\nterraform destroy -var-file=\"envs/dev.tfvars\""
+              }
+            ]
+          },
+          {
+            name: "Drift, Replace & Expression Eval",
+            color: "var(--drift)",
+            items: [
+              {
+                name: "apply -replace",
+                scope: "Targeted Recreate • Replaces taint",
+                file: "terminal.sh",
+                desc: "Forces Terraform to destroy and recreate one unhealthy resource in the next apply (modern replacement for deprecated terraform taint).",
+                code: "terraform apply -replace=\"google_compute_instance.web[0]\""
+              },
+              {
+                name: "plan -refresh-only",
+                scope: "Drift Sync • State Reconciliation",
+                file: "terminal.sh",
+                desc: "Updates state metadata to match out-of-band console/CLI edits without modifying real cloud infrastructure.",
+                code: "terraform plan -refresh-only\nterraform apply -refresh-only"
+              },
+              {
+                name: "console & output",
+                scope: "Inspect • Eval & Read Outputs",
+                file: "terminal.sh",
+                desc: "Opens an interactive HCL expression evaluator (console) or prints declared root module outputs as text or JSON.",
+                code: "terraform output -json\necho 'cidrsubnet(\"10.0.0.0/16\", 8, 2)' | terraform console"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "hcl",
+        title: "2. HCL Blocks, Variables & Meta-Arguments",
+        badge: "providers / resource / for_each / lifecycle",
+        groups: [
+          {
+            name: "Core HCL Configuration Blocks",
+            color: "var(--hcl)",
+            items: [
+              {
+                name: "terraform {} & provider",
+                scope: "Root Config • Versions & Lock",
+                file: "versions.tf",
+                desc: "Pins Terraform CLI and provider version constraints (~> allows patch/minor bumps) alongside provider configuration.",
+                code: "terraform {\n  required_version = \">= 1.9.0\"\n  required_providers {\n    google = {\n      source  = \"hashicorp/google\"\n      version = \"~> 6.0\"\n    }\n  }\n}\n\nprovider \"google\" {\n  project = var.project_id\n  region  = var.region\n}"
+              },
+              {
+                name: "resource & data",
+                scope: "Infra Graph • Create vs Lookup",
+                file: "main.tf",
+                desc: "resource provisions and owns lifecycle; data reads existing external infrastructure without managing or destroying it.",
+                code: "data \"google_compute_network\" \"vpc\" {\n  name = \"shared-vpc\"\n}\n\nresource \"google_compute_subnetwork\" \"app\" {\n  name          = \"app-subnet\"\n  ip_cidr_range = \"10.10.0.0/24\"\n  network       = data.google_compute_network.vpc.id\n}"
+              },
+              {
+                name: "variable & locals",
+                scope: "Inputs & Computed Expressions",
+                file: "variables.tf",
+                desc: "Declares typed, validated inputs (variable) and internal derived constants/expressions (locals) to avoid repetition.",
+                code: "variable \"env\" {\n  type = string\n  validation {\n    condition     = contains([\"dev\", \"staging\", \"prod\"], var.env)\n    error_message = \"env must be dev, staging, or prod.\"\n  }\n}\n\nlocals {\n  name_prefix = \"app-${var.env}\"\n}"
+              },
+              {
+                name: "output",
+                scope: "Exports • Values & Sensitive Guard",
+                file: "outputs.tf",
+                desc: "Exposes resource attributes to CLI users, child module callers, or terraform_remote_state consumers.",
+                code: "output \"db_connection_name\" {\n  description = \"Cloud SQL instance connection string\"\n  value       = google_sql_database_instance.main.connection_name\n}\n\noutput \"api_token\" {\n  value     = random_password.token.result\n  sensitive = true\n}"
+              }
+            ]
+          },
+          {
+            name: "Meta-Arguments & Expressions",
+            color: "var(--meta)",
+            items: [
+              {
+                name: "for_each vs count",
+                scope: "Multi-Instance • Map Keys vs Index",
+                file: "main.tf",
+                desc: "Prefer for_each (keyed by stable map/set strings) over count (indexed by position) so removing one item does not recreate later items.",
+                code: "variable \"buckets\" {\n  type    = set(string)\n  default = [\"logs\", \"assets\", \"backups\"]\n}\n\nresource \"google_storage_bucket\" \"data\" {\n  for_each = var.buckets\n  name     = \"${local.name_prefix}-${each.key}\"\n  location = \"US\"\n}"
+              },
+              {
+                name: "dynamic & for expressions",
+                scope: "HCL Transforms • Nested Blocks",
+                file: "main.tf",
+                desc: "Builds repeating nested configuration blocks with dynamic {} and transforms collections cleanly with for comprehensions.",
+                code: "locals {\n  ports = [80, 443]\n}\n\nresource \"google_compute_firewall\" \"web\" {\n  name    = \"allow-web\"\n  network = \"default\"\n  dynamic \"allow\" {\n    for_each = local.ports\n    content {\n      protocol = \"tcp\"\n      ports    = [tostring(allow.value)]\n    }\n  }\n}"
+              },
+              {
+                name: "depends_on & lifecycle {}",
+                scope: "Graph & Safety • Destroy Guards",
+                file: "main.tf",
+                desc: "Adds explicit ordering (depends_on) or controls replacement behavior (create_before_destroy, prevent_destroy, ignore_changes).",
+                code: "resource \"google_sql_database_instance\" \"prod\" {\n  name             = \"prod-pg\"\n  database_version = \"POSTGRES_16\"\n  depends_on       = [google_service_networking_connection.private]\n\n  lifecycle {\n    prevent_destroy = true\n    ignore_changes  = [settings[0].disk_size]\n  }\n}"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "modules",
+        title: "3. Modules, Refactoring & Environments",
+        badge: "modules / moved / import / tfvars",
+        groups: [
+          {
+            name: "Reusable Modules & Refactoring",
+            color: "var(--mod)",
+            items: [
+              {
+                name: "module {} block",
+                scope: "Composition • Local & Registry",
+                file: "main.tf",
+                desc: "Encapsulates cohesive resources behind typed inputs/outputs; pin remote registry or Git module versions explicitly.",
+                code: "module \"vpc\" {\n  source  = \"terraform-google-modules/network/google\"\n  version = \"~> 9.3\"\n\n  project_id   = var.project_id\n  network_name = \"${local.name_prefix}-vpc\"\n  subnets      = var.subnets\n}"
+              },
+              {
+                name: "moved {} & removed {}",
+                scope: "Refactor • Zero-Downtime Rename",
+                file: "moves.tf",
+                desc: "Remaps resource addresses when renaming or moving resources into modules without destroying existing cloud infrastructure.",
+                code: "moved {\n  from = google_storage_bucket.assets\n  to   = module.storage.google_storage_bucket.assets\n}\n\nremoved {\n  from = google_compute_instance.legacy\n  lifecycle {\n    destroy = false\n  }\n}"
+              },
+              {
+                name: "import {} block",
+                scope: "Adoption • Declarative Import",
+                file: "imports.tf",
+                desc: "Brings existing manually created cloud resources under Terraform management declaratively (and can generate HCL via -generate-config-out).",
+                code: "import {\n  to = google_storage_bucket.existing\n  id = \"my-legacy-bucket-name\"\n}\n# Preview & auto-generate config:\n# terraform plan -generate-config-out=generated.tf"
+              }
+            ]
+          },
+          {
+            name: "Multi-Environment Patterns",
+            color: "var(--env)",
+            items: [
+              {
+                name: "tfvars (-var-file)",
+                scope: "Env Separation • Explicit Vars",
+                file: "envs/prod.tfvars",
+                desc: "Supplies environment-specific parameters while keeping the module code identical across dev, staging, and prod.",
+                code: "project_id = \"acme-prod-123\"\nenv        = \"prod\"\nregion     = \"us-central1\"\ndb_tier    = \"db-custom-4-16384\""
+              },
+              {
+                name: "terraform workspace",
+                scope: "State Isolation • Named Workspaces",
+                file: "terminal.sh",
+                desc: "Maintains separate state files for the same root configuration (best for ephemeral feature envs; separate dirs/backends often preferred for prod).",
+                code: "terraform workspace list\nterraform workspace new staging\nterraform workspace select prod"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "state",
+        title: "4. Remote State, Locking & CI/CD Flow",
+        badge: "backend / state mv / ci-cd pipeline",
+        groups: [
+          {
+            name: "Remote Backend & State Operations",
+            color: "var(--state)",
+            items: [
+              {
+                name: "Remote Backend & Locking",
+                scope: "Shared State • GCS / S3 + Lock",
+                file: "backend.tf",
+                desc: "Stores encrypted state centrally in object storage with automatic locking so concurrent CI/team runs cannot corrupt state.",
+                code: "terraform {\n  backend \"gcs\" {\n    bucket = \"acme-tf-state-prod\"\n    prefix = \"network/core\"\n  }\n}"
+              },
+              {
+                name: "state list / show",
+                scope: "Inspect • Query State Entries",
+                file: "terminal.sh",
+                desc: "Lists every tracked resource address in the current state or prints all stored attributes for a specific resource.",
+                code: "terraform state list\nterraform state show 'module.vpc.google_compute_network.network'"
+              },
+              {
+                name: "state mv / rm / force-unlock",
+                scope: "State Surgery • Relocate or Untrack",
+                file: "terminal.sh",
+                desc: "Moves or removes entries from state without destroying real resources, or releases a stale lock after a crashed apply.",
+                code: "terraform state mv google_storage_bucket.a google_storage_bucket.b\nterraform state rm google_compute_instance.manual\nterraform force-unlock 1733891029481234"
+              }
+            ]
+          },
+          {
+            name: "CI/CD Plan & Apply Gate Flow",
+            color: "var(--ci)",
+            isFlow: true,
+            items: [
+              {
+                name: "PR Check: fmt + validate + plan",
+                scope: "Stage 1 • Automated Speculative Plan",
+                file: "ci-terraform.yml",
+                desc: "Runs on every pull request with read-only/plan credentials, posting the exact resource diff for peer review.",
+                code: "terraform init -input=false\nterraform fmt -check -recursive\nterraform validate\nterraform plan -input=false -out=tfplan"
+              },
+              {
+                name: "Peer Review & Drift Check",
+                scope: "Stage 2 • Human Approval Gate",
+                file: "terminal.sh",
+                desc: "Verifies zero unintended deletions (- destroy) or replacements (-/+) before promoting to apply.",
+                code: "terraform show -no-color tfplan"
+              },
+              {
+                name: "Merge: apply saved tfplan",
+                scope: "Stage 3 • Deterministic Apply",
+                file: "ci-terraform.yml",
+                desc: "Applies the exact reviewed binary plan file on merge to main with remote state locking enabled.",
+                code: "terraform apply -input=false -auto-approve tfplan"
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const HCL_KW = new Set([
+      "terraform", "required_version", "required_providers", "provider",
+      "resource", "data", "variable", "locals", "output", "module",
+      "moved", "removed", "import", "backend", "dynamic", "content",
+      "lifecycle", "validation", "for_each", "count", "depends_on",
+      "source", "version", "type", "default", "description", "value",
+      "sensitive", "condition", "error_message", "from", "to", "id",
+      "prevent_destroy", "ignore_changes", "create_before_destroy",
+      "destroy", "true", "false", "null", "string", "number", "bool",
+      "init", "fmt", "validate", "plan", "apply", "workspace", "state",
+      "console", "show", "list", "mv", "rm", "force-unlock", "new", "select"
+    ]);
+
+    const HCL_FN = new Set(["contains", "tostring", "cidrsubnet", "each", "var", "local", "self"]);
+
+    let activePillar = "all";
+    let searchQuery = "";
+    let selectedName = TERRAFORM_DATA[0].groups[0].items[0].name;
+    let currentCodeText = "";
+
+    const flowBoard = document.getElementById("flowBoard");
+    const searchInput = document.getElementById("searchInput");
+    const filterButtons = document.getElementById("filterButtons");
+    const nodeCountEl = document.getElementById("nodeCount");
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function highlightLine(line) {
+      const trimmed = line.trimStart();
+      if (trimmed.startsWith("#") || trimmed.startsWith("//")) {
+        return `<span class="tok-cmt">${escapeHtml(line)}</span>`;
+      }
+
+      const tokenRegex = /("[^"]*"|--?[A-Za-z0-9-]+|\b[A-Za-z_][A-Za-z0-9_]*\b|\b\d+(?:\.\d+)?\b|[{}[\]()=.,:|])/g;
+      let result = "";
+      let lastIndex = 0;
+
+      for (const match of line.matchAll(tokenRegex)) {
+        const idx = match.index;
+        if (idx > lastIndex) {
+          result += escapeHtml(line.slice(lastIndex, idx));
+        }
+
+        const token = match[0];
+        const escaped = escapeHtml(token);
+
+        if (token.startsWith("\"")) {
+          result += `<span class="tok-str">${escaped}</span>`;
+        } else if (token.startsWith("-")) {
+          result += `<span class="tok-fn">${escaped}</span>`;
+        } else if (HCL_FN.has(token)) {
+          result += `<span class="tok-var">${escaped}</span>`;
+        } else if (HCL_KW.has(token)) {
+          result += `<span class="tok-kw">${escaped}</span>`;
+        } else if (/^\d/.test(token)) {
+          result += `<span class="tok-num">${escaped}</span>`;
+        } else if (/^[{}[\]()=.,:|]+$/.test(token)) {
+          result += `<span class="tok-op">${escaped}</span>`;
+        } else {
+          result += escaped;
+        }
+
+        lastIndex = idx + token.length;
+      }
+
+      if (lastIndex < line.length) {
+        result += escapeHtml(line.slice(lastIndex));
+      }
+      return result || " ";
+    }
+
+    function renderCodeBlock(code) {
+      currentCodeText = code;
+      const codeContainer = document.getElementById("inspCode");
+      codeContainer.innerHTML = "";
+
+      code.split("\n").forEach((line, idx) => {
+        const row = document.createElement("div");
+        row.className = "code-line";
+
+        const num = document.createElement("span");
+        num.className = "line-num";
+        num.textContent = String(idx + 1);
+
+        const content = document.createElement("span");
+        content.className = "line-content";
+        content.innerHTML = highlightLine(line);
+
+        row.append(num, content);
+        codeContainer.appendChild(row);
+      });
+    }
+
+    function updateInspector(pillarTitle, groupName, item) {
+      selectedName = item.name;
+      const pillarNum = pillarTitle.split(".")[0].trim();
+      const filename = item.file || "main.tf";
+
+      document.getElementById("inspBarTitle").textContent = `inspector :: ${filename}`;
+      document.getElementById("inspPillarBadge").textContent = `pillar ${pillarNum}`;
+      document.getElementById("inspCategory").textContent = groupName;
+      document.getElementById("inspTitle").textContent = item.name;
+      document.getElementById("inspDesc").textContent = item.desc;
+      document.getElementById("inspScope").textContent = item.scope;
+      document.getElementById("inspGroup").textContent = groupName;
+      document.getElementById("inspFilename").textContent = filename;
+      renderCodeBlock(item.code);
+      renderBoard();
+    }
+
+    function renderBoard() {
+      flowBoard.innerHTML = "";
+
+      let totalVisible = 0;
+      const sections = [];
+
+      TERRAFORM_DATA.forEach((pillar) => {
+        if (activePillar !== "all" && pillar.id !== activePillar) return;
+
+        const groupsGrid = document.createElement("div");
+        groupsGrid.className = "groups-grid";
+        let hasVisibleItems = false;
+
+        pillar.groups.forEach((group) => {
+          const filteredItems = group.items.filter((item) => {
+            if (!searchQuery) return true;
+            const q = searchQuery.toLowerCase();
+            return (
+              item.name.toLowerCase().includes(q) ||
+              item.desc.toLowerCase().includes(q) ||
+              item.code.toLowerCase().includes(q) ||
+              group.name.toLowerCase().includes(q)
+            );
+          });
+
+          if (filteredItems.length === 0) return;
+          hasVisibleItems = true;
+          totalVisible += filteredItems.length;
+
+          const card = document.createElement("div");
+          card.className = "group-card";
+          card.style.borderLeftColor = group.color;
+
+          const label = document.createElement("div");
+          label.className = "group-label";
+
+          const titleWrap = document.createElement("span");
+          titleWrap.className = "group-title";
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.background = group.color;
+          titleWrap.append(dot, document.createTextNode(group.name));
+
+          const countSpan = document.createElement("span");
+          countSpan.className = "group-count";
+          countSpan.textContent = `${filteredItems.length}`;
+
+          label.append(titleWrap, countSpan);
+          card.appendChild(label);
+
+          const container = document.createElement("div");
+          container.className = group.isFlow ? "hierarchy-flow" : "node-list";
+
+          filteredItems.forEach((item, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `node-chip ${selectedName === item.name ? "selected" : ""}`;
+            if (group.isFlow) {
+              const nameSpan = document.createElement("span");
+              nameSpan.textContent = item.name;
+              const tagSpan = document.createElement("span");
+              tagSpan.className = "step-tag";
+              tagSpan.textContent = item.scope.split("•")[0].trim();
+              btn.append(nameSpan, tagSpan);
+            } else {
+              btn.textContent = item.name;
+            }
+            btn.addEventListener("click", () => updateInspector(pillar.title, group.name, item));
+            container.appendChild(btn);
+
+            if (group.isFlow && idx < filteredItems.length - 1) {
+              const arrow = document.createElement("div");
+              arrow.className = "flow-arrow";
+              arrow.textContent = "↓";
+              container.appendChild(arrow);
+            }
+          });
+
+          card.appendChild(container);
+          groupsGrid.appendChild(card);
+        });
+
+        if (!hasVisibleItems) return;
+
+        const section = document.createElement("div");
+        section.className = "pillar-section";
+
+        const header = document.createElement("div");
+        header.className = "pillar-header";
+
+        const title = document.createElement("div");
+        title.className = "pillar-title";
+        title.textContent = pillar.title;
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = pillar.badge;
+
+        header.append(title, badge);
+        section.append(header, groupsGrid);
+        sections.push(section);
+      });
+
+      nodeCountEl.textContent = `${totalVisible} node${totalVisible === 1 ? "" : "s"}`;
+
+      const bar = document.createElement("div");
+      bar.className = "board-bar";
+      const leftText = document.createElement("span");
+      leftText.innerHTML = "<strong>terraform-tree</strong> · select any CLI stage, HCL block, or state op";
+      const rightText = document.createElement("span");
+      rightText.textContent = `${totalVisible} matching`;
+      bar.append(leftText, rightText);
+      flowBoard.appendChild(bar);
+
+      if (sections.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "0 matching Terraform nodes. Clear filter or press Esc to reset.";
+        flowBoard.appendChild(empty);
+      } else {
+        sections.forEach((s) => flowBoard.appendChild(s));
+      }
+    }
+
+    filterButtons.addEventListener("click", (e) => {
+      const btn = e.target.closest("button.filter-btn");
+      if (!btn) return;
+      document.querySelectorAll(".filter-btn").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      activePillar = btn.dataset.pillar;
+      renderBoard();
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim();
+      renderBoard();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape" && (document.activeElement === searchInput || searchQuery)) {
+        searchInput.value = "";
+        searchQuery = "";
+        searchInput.blur();
+        renderBoard();
+      }
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      const btn = document.getElementById("copyBtn");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentCodeText).then(() => {
+          btn.textContent = "copied!";
+          setTimeout(() => (btn.textContent = "copy"), 1500);
+        });
+      }
+    });
+
+    // Initialize inspector and board from TERRAFORM_DATA
+    updateInspector(TERRAFORM_DATA[0].title, TERRAFORM_DATA[0].groups[0].name, TERRAFORM_DATA[0].groups[0].items[0]);
+  </script>
+</body>
+</html>
