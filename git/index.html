@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>git — dev-blueprints</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elevated: #11161f;
+      --bg-hover: #161c28;
+      --bg-inset: #080a0f;
+      --border: #232a36;
+      --border-strong: #343e4f;
+      --text: #e6edf3;
+      --text-secondary: #9ba6b5;
+      --text-muted: #6b7687;
+      --accent: #58a6ff;
+      --accent-dim: rgba(88, 166, 255, 0.12);
+      --flow: #3fb950;
+      --stash: #39c5cf;
+      --branch: #bc8cff;
+      --conflict: #d29922;
+      --inspect: #79c0ff;
+      --safe: #3fb950;
+      --danger: #f85149;
+      --syn-kw: #ff7b72;
+      --syn-fn: #d2a8ff;
+      --syn-str: #a5d6ff;
+      --syn-num: #79c0ff;
+      --syn-cmt: #6b7687;
+      --syn-op: #8b949e;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Workbench Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .breadcrumb a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.12s ease;
+    }
+
+    .breadcrumb a:hover {
+      color: var(--accent);
+    }
+
+    .breadcrumb .current {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .node-count {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .controls-bar {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filter-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    button.filter-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      padding: 0.32rem 0.68rem;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+
+    button.filter-btn:hover {
+      color: var(--text);
+    }
+
+    button.filter-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.38rem 2.3rem 0.38rem 0.7rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      min-width: 245px;
+      outline: none;
+      transition: border-color 0.12s ease;
+    }
+
+    .search-box::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-box:focus {
+      border-color: var(--accent);
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 0.05rem 0.32rem;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    /* Main Split Workbench */
+    main {
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 430px;
+      gap: 1.25rem;
+      flex: 1;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .inspector {
+        position: static !important;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .search-wrap,
+      .search-box {
+        width: 100%;
+      }
+      .node-count {
+        display: none;
+      }
+    }
+
+    /* Left Pane: Flow Board */
+    .flow-board {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .board-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.55rem 0.85rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .board-bar strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .pillar-section {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .pillar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 1rem;
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pillar-title {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+    }
+
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.85rem;
+      padding: 0.9rem;
+    }
+
+    .group-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .group-label {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .group-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .group-count {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .node-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .hierarchy-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      padding-left: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    button.node-chip {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.36rem 0.65rem;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+      text-align: left;
+    }
+
+    button.node-chip:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    button.node-chip.selected {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .hierarchy-flow button.node-chip {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .step-tag {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    button.node-chip.selected .step-tag {
+      color: var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.25rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+    }
+
+    /* Right Pane: IDE-Style Inspector */
+    .inspector {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      position: sticky;
+      top: 6.4rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inspector-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 0.9rem;
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .inspector-file {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .inspector-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .inspector-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .inspector h2 {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 0.15rem;
+    }
+
+    .inspector-desc {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .meta-table {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg-inset);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      overflow: hidden;
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meta-row:last-child {
+      border-bottom: none;
+    }
+
+    .meta-key {
+      padding: 0.42rem 0.65rem;
+      color: var(--text-muted);
+      border-right: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .meta-val {
+      padding: 0.42rem 0.65rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .code-panel {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-inset);
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.42rem 0.75rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    button.copy-btn {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.18rem 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: border-color 0.12s ease, color 0.12s ease;
+    }
+
+    button.copy-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .code-lines {
+      padding: 0.75rem 0;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.55;
+    }
+
+    .code-line {
+      display: flex;
+      padding: 0 0.85rem 0 0;
+    }
+
+    .line-num {
+      user-select: none;
+      width: 2.3rem;
+      padding-right: 0.75rem;
+      text-align: right;
+      color: var(--text-muted);
+      opacity: 0.65;
+      flex-shrink: 0;
+    }
+
+    .line-content {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .tok-kw { color: var(--syn-kw); font-weight: 600; }
+    .tok-fn { color: var(--syn-fn); }
+    .tok-str { color: var(--syn-str); }
+    .tok-num { color: var(--syn-num); }
+    .tok-cmt { color: var(--syn-cmt); font-style: italic; }
+    .tok-op { color: var(--syn-op); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 0.85rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="topbar-inner">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">~/dev-blueprints</a>
+          <span>/</span>
+          <span class="current">git</span>
+        </nav>
+        <div class="topbar-meta">
+          <span class="node-count" id="nodeCount">0 nodes</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="filter-tabs" id="filterButtons" role="tablist" aria-label="Git pillars">
+        <button class="filter-btn active" data-pillar="all" role="tab" aria-selected="true">all</button>
+        <button class="filter-btn" data-pillar="workflow" role="tab" aria-selected="false">1. three-trees</button>
+        <button class="filter-btn" data-pillar="branching" role="tab" aria-selected="false">2. merge-rebase</button>
+        <button class="filter-btn" data-pillar="inspect" role="tab" aria-selected="false">3. history-debug</button>
+        <button class="filter-btn" data-pillar="recovery" role="tab" aria-selected="false">4. reset-reflog</button>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="searchInput" class="search-box" placeholder="Filter Git (rebase, reset, reflog)..." aria-label="Filter Git nodes" />
+        <span class="kbd-hint">/</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="flow-board" id="flowBoard"></section>
+
+    <aside class="inspector" id="inspector" aria-label="Git Syntax Inspector">
+      <div class="inspector-bar">
+        <span class="inspector-file" id="inspBarTitle">inspector :: terminal.sh</span>
+        <span id="inspPillarBadge">pillar 1</span>
+      </div>
+      <div class="inspector-body">
+        <div>
+          <div class="inspector-tag" id="inspCategory"></div>
+          <h2 id="inspTitle"></h2>
+        </div>
+        <p class="inspector-desc" id="inspDesc"></p>
+        <div class="meta-table">
+          <div class="meta-row">
+            <div class="meta-key">scope</div>
+            <div class="meta-val" id="inspScope"></div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-key">group</div>
+            <div class="meta-val" id="inspGroup"></div>
+          </div>
+        </div>
+        <div class="code-panel">
+          <div class="code-header">
+            <span id="inspFilename">terminal.sh</span>
+            <button class="copy-btn" id="copyBtn" type="button">copy</button>
+          </div>
+          <div class="code-lines" id="inspCode"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>git branching &amp; history flow blueprint</span>
+      <span>press / to search · esc to reset</span>
+    </div>
+  </footer>
+
+  <script>
+    const GIT_DATA = [
+      {
+        id: "workflow",
+        title: "1. Three-Tree Commit & Sync Flow",
+        badge: "working tree -> index -> HEAD",
+        groups: [
+          {
+            name: "Core Snapshot Pipeline",
+            color: "var(--flow)",
+            isFlow: true,
+            items: [
+              {
+                name: "git status / diff",
+                scope: "Step 1 • Working Tree",
+                file: "terminal.sh",
+                desc: "Compares Working Directory vs. Staging Index vs. HEAD so you know exactly what changed before staging.",
+                code: "git status -sb\n# Unstaged changes (working tree vs index):\ngit diff\n# Staged changes (index vs HEAD):\ngit diff --staged"
+              },
+              {
+                name: "git add -p",
+                scope: "Step 2 • Staging Index",
+                file: "terminal.sh",
+                desc: "Interactively stages individual hunks into the Index, keeping unrelated edits out of the next commit.",
+                code: "git add -p src/auth.ts\n# Or stage all tracked & untracked files:\ngit add ."
+              },
+              {
+                name: "git commit",
+                scope: "Step 3 • Local Repository",
+                file: "terminal.sh",
+                desc: "Creates an immutable commit object from the current Staging Index and advances the active branch pointer.",
+                code: "git commit -m \"feat(auth): validate refresh token expiry\""
+              },
+              {
+                name: "git pull --rebase & push",
+                scope: "Step 4 • Remote Sync",
+                file: "terminal.sh",
+                desc: "Replays local unpushed commits cleanly on top of upstream changes, then pushes to origin.",
+                code: "git fetch origin\ngit pull --rebase origin main\ngit push -u origin feat/auth"
+              }
+            ]
+          },
+          {
+            name: "Branches, Stash & Worktrees",
+            color: "var(--stash)",
+            items: [
+              {
+                name: "git switch -c",
+                scope: "Branching • Modern Checkout",
+                file: "terminal.sh",
+                desc: "Creates and switches to a new branch (clearer alternative to overloaded git checkout).",
+                code: "git switch -c feat/rate-limit\n# Switch back to previous branch:\ngit switch -"
+              },
+              {
+                name: "git stash push / pop",
+                scope: "Temporary Shelf • Clean Tree",
+                file: "terminal.sh",
+                desc: "Saves dirty working-tree and staged changes onto a stack so you can switch branches without committing half-done work.",
+                code: "git stash push -u -m \"wip: parser edge case\"\ngit stash list\ngit stash pop"
+              },
+              {
+                name: "git worktree",
+                scope: "Parallel Checkouts • Same Repo",
+                file: "terminal.sh",
+                desc: "Checks out another branch into a separate folder simultaneously without stashing or re-cloning.",
+                code: "git worktree add ../hotfix-dir hotfix/login\n# Clean up once merged:\ngit worktree remove ../hotfix-dir"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "branching",
+        title: "2. Branch Integration & Conflict Flow",
+        badge: "merge vs rebase vs cherry-pick",
+        groups: [
+          {
+            name: "History Integration Strategies",
+            color: "var(--branch)",
+            items: [
+              {
+                name: "git merge",
+                scope: "Non-Rewriting • Merge Commit",
+                file: "terminal.sh",
+                desc: "Joins two branch histories with a 2-parent merge commit (or fast-forwards when no divergence exists), preserving exact branch topology.",
+                code: "git switch main\ngit merge --no-ff feat/auth"
+              },
+              {
+                name: "git merge --squash",
+                scope: "Clean Main • Single Commit",
+                file: "terminal.sh",
+                desc: "Combines all feature branch changes into the Staging Index so you can commit them as one clean commit on main.",
+                code: "git switch main\ngit merge --squash feat/auth\ngit commit -m \"feat: add token auth\""
+              },
+              {
+                name: "git rebase",
+                scope: "Linear History • Rewrites Local SHAs",
+                file: "terminal.sh",
+                desc: "Reapplies feature commits one-by-one onto the latest base branch. Never rebase commits already shared on public branches.",
+                code: "git switch feat/auth\ngit rebase main\n# Safe force-push for personal PR branch:\ngit push --force-with-lease"
+              },
+              {
+                name: "git rebase -i",
+                scope: "History Cleanup • Squash & Reword",
+                file: "terminal.sh",
+                desc: "Opens an interactive todo list to pick, squash, fixup, reorder, or drop local commits before opening a PR.",
+                code: "git rebase -i HEAD~4\n# pick   a1b2c3d feat: initial api\n# fixup  d4e5f6a fix typo\n# squash 9f8e7d6 add unit tests"
+              },
+              {
+                name: "git cherry-pick",
+                scope: "Surgical Copy • Single Commit",
+                file: "terminal.sh",
+                desc: "Applies the diff of a specific commit from another branch onto your current HEAD (great for hotfixes).",
+                code: "git switch release/v2.4\ngit cherry-pick -x 8f3a19c"
+              }
+            ]
+          },
+          {
+            name: "Conflict Resolution Flow",
+            color: "var(--conflict)",
+            isFlow: true,
+            items: [
+              {
+                name: "1. Inspect Conflict Markers",
+                scope: "Paused Op • Unmerged Paths",
+                file: "terminal.sh",
+                desc: "Git pauses the merge/rebase and inserts <<<<<<< HEAD, =======, and >>>>>>> markers in conflicting files.",
+                code: "git status\n# Check unmerged files and conflict diff:\ngit diff --cc"
+              },
+              {
+                name: "2. Edit & Stage Resolution",
+                scope: "Mark Resolved • Index Update",
+                file: "terminal.sh",
+                desc: "Resolve the file (or pick --ours / --theirs), remove conflict markers, and stage the file to mark it resolved.",
+                code: "# Keep incoming change for one file if needed:\ngit checkout --theirs config/settings.json\ngit add config/settings.json src/app.ts"
+              },
+              {
+                name: "3. Continue or Abort",
+                scope: "Finalize • Safe Exit",
+                file: "terminal.sh",
+                desc: "Resume the paused rebase/merge once all conflicts are staged, or abort cleanly back to the pre-operation state.",
+                code: "git rebase --continue\n# Or bail out safely at any point:\ngit rebase --abort"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "inspect",
+        title: "3. History Inspection & Root-Cause Search",
+        badge: "log / show / blame / bisect",
+        groups: [
+          {
+            name: "Inspecting Commits & Regressions",
+            color: "var(--inspect)",
+            items: [
+              {
+                name: "git log --graph",
+                scope: "History • DAG Visualization",
+                file: "terminal.sh",
+                desc: "Renders a compact ASCII commit graph across branches, or filters commits by author, message, or touched file.",
+                code: "git log --oneline --graph --decorate -n 20\ngit log -S \"calculateTax\" -p"
+              },
+              {
+                name: "git show",
+                scope: "Commit Details • Metadata + Diff",
+                file: "terminal.sh",
+                desc: "Displays commit author, message, and full patch for any SHA, branch, or tag (or reads a file at an older commit).",
+                code: "git show HEAD~1\n# Read a file as it existed on main:\ngit show main:package.json"
+              },
+              {
+                name: "git blame -L",
+                scope: "Line History • Last Touch",
+                file: "terminal.sh",
+                desc: "Annotates a range of lines with the commit SHA and author that last modified each line (ignoring whitespace).",
+                code: "git blame -w -L 40,75 src/billing.ts"
+              },
+              {
+                name: "git bisect",
+                scope: "Debugging • Binary Search",
+                file: "terminal.sh",
+                desc: "Performs binary search between a known good commit and a broken commit to pinpoint the exact commit that introduced a bug.",
+                code: "git bisect start\ngit bisect bad HEAD\ngit bisect good v1.8.0\n# Or automate with a test command:\ngit bisect run npm test"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "recovery",
+        title: "4. Undo, Reset Modes & Reflog Recovery",
+        badge: "safe undo -> hard reset -> reflog",
+        groups: [
+          {
+            name: "Safe Undo (Public-Branch Friendly)",
+            color: "var(--safe)",
+            items: [
+              {
+                name: "git restore",
+                scope: "Discard Local Edits • Unstage",
+                file: "terminal.sh",
+                desc: "Unstages files from the Index (--staged) or discards uncommitted working-tree changes back to HEAD.",
+                code: "# Unstage without losing edits:\ngit restore --staged src/app.ts\n# Discard working-tree edits (irreversible):\ngit restore src/app.ts"
+              },
+              {
+                name: "git revert",
+                scope: "Inverse Commit • Shared Safe",
+                file: "terminal.sh",
+                desc: "Creates a new commit that reverses an earlier commit without rewriting history — safe for main and shared branches.",
+                code: "git revert 4c91e2a\n# Revert a merge commit (keep mainline parent 1):\ngit revert -m 1 7d20b1f"
+              },
+              {
+                name: "git commit --amend",
+                scope: "Fix Last Commit • Local Only",
+                file: "terminal.sh",
+                desc: "Replaces the most recent commit to add forgotten staged files or fix a commit message before pushing.",
+                code: "git add forgotten.test.ts\ngit commit --amend --no-edit"
+              }
+            ]
+          },
+          {
+            name: "Reset Modes & Reflog Safety Net",
+            color: "var(--danger)",
+            isFlow: true,
+            items: [
+              {
+                name: "git reset --soft",
+                scope: "Mode 1 • Move HEAD Only",
+                file: "terminal.sh",
+                desc: "Moves the branch pointer back while keeping all changes staged in the Index — ideal for re-grouping commits.",
+                code: "# Undo last 2 commits, keep changes staged:\ngit reset --soft HEAD~2"
+              },
+              {
+                name: "git reset --mixed",
+                scope: "Mode 2 • Move HEAD + Unstage",
+                file: "terminal.sh",
+                desc: "Default reset mode: moves HEAD and clears the Staging Index, while preserving your edits in the Working Directory.",
+                code: "git reset HEAD~1"
+              },
+              {
+                name: "git reset --hard",
+                scope: "Mode 3 • Wipe Index & Tree",
+                file: "terminal.sh",
+                desc: "Resets HEAD, Index, and Working Tree to match a target commit. Discards uncommitted local changes permanently.",
+                code: "# Reset local branch exactly to remote state:\ngit reset --hard origin/main"
+              },
+              {
+                name: "git reflog",
+                scope: "Recovery • Local HEAD Journal",
+                file: "terminal.sh",
+                desc: "Logs every local HEAD movement (commits, rebases, hard resets) for ~30-90 days so you can rescue orphaned commits.",
+                code: "git reflog -n 15\n# Restore lost state before a bad rebase/reset:\ngit switch -c rescue-branch HEAD@{3}"
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const GIT_SUBCMDS = new Set([
+      "git", "status", "diff", "add", "commit", "pull", "push", "fetch",
+      "switch", "checkout", "stash", "worktree", "merge", "rebase",
+      "cherry-pick", "log", "show", "blame", "bisect", "restore",
+      "revert", "reset", "reflog", "start", "bad", "good", "run",
+      "list", "pop", "remove", "npm", "test"
+    ]);
+
+    let activePillar = "all";
+    let searchQuery = "";
+    let selectedName = GIT_DATA[0].groups[0].items[0].name;
+    let currentCodeText = "";
+
+    const flowBoard = document.getElementById("flowBoard");
+    const searchInput = document.getElementById("searchInput");
+    const filterButtons = document.getElementById("filterButtons");
+    const nodeCountEl = document.getElementById("nodeCount");
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function highlightLine(line) {
+      const trimmed = line.trimStart();
+      if (trimmed.startsWith("#")) {
+        return `<span class="tok-cmt">${escapeHtml(line)}</span>`;
+      }
+
+      const tokenRegex = /("[^"]*"|'[^']*'|`[^`]*`|--?[A-Za-z0-9-]+|HEAD(?:~\d+|@\{\d+\})?|\b[A-Za-z_][A-Za-z0-9_.-]*\b|\b\d+\b|[[\](),=&|:\\])/g;
+      let result = "";
+      let lastIndex = 0;
+
+      for (const match of line.matchAll(tokenRegex)) {
+        const idx = match.index;
+        if (idx > lastIndex) {
+          result += escapeHtml(line.slice(lastIndex, idx));
+        }
+
+        const token = match[0];
+        const escaped = escapeHtml(token);
+
+        if (token.startsWith("\"") || token.startsWith("'") || token.startsWith("`")) {
+          result += `<span class="tok-str">${escaped}</span>`;
+        } else if (token.startsWith("-")) {
+          result += `<span class="tok-fn">${escaped}</span>`;
+        } else if (token.startsWith("HEAD")) {
+          result += `<span class="tok-num">${escaped}</span>`;
+        } else if (GIT_SUBCMDS.has(token)) {
+          result += `<span class="tok-kw">${escaped}</span>`;
+        } else if (/^\d+$/.test(token)) {
+          result += `<span class="tok-num">${escaped}</span>`;
+        } else if (/^[[\](),=&|:\\]+$/.test(token)) {
+          result += `<span class="tok-op">${escaped}</span>`;
+        } else {
+          result += escaped;
+        }
+
+        lastIndex = idx + token.length;
+      }
+
+      if (lastIndex < line.length) {
+        result += escapeHtml(line.slice(lastIndex));
+      }
+      return result || " ";
+    }
+
+    function renderCodeBlock(code) {
+      currentCodeText = code;
+      const codeContainer = document.getElementById("inspCode");
+      codeContainer.innerHTML = "";
+
+      code.split("\n").forEach((line, idx) => {
+        const row = document.createElement("div");
+        row.className = "code-line";
+
+        const num = document.createElement("span");
+        num.className = "line-num";
+        num.textContent = String(idx + 1);
+
+        const content = document.createElement("span");
+        content.className = "line-content";
+        content.innerHTML = highlightLine(line);
+
+        row.append(num, content);
+        codeContainer.appendChild(row);
+      });
+    }
+
+    function updateInspector(pillarTitle, groupName, item) {
+      selectedName = item.name;
+      const pillarNum = pillarTitle.split(".")[0].trim();
+      const filename = item.file || "terminal.sh";
+
+      document.getElementById("inspBarTitle").textContent = `inspector :: ${filename}`;
+      document.getElementById("inspPillarBadge").textContent = `pillar ${pillarNum}`;
+      document.getElementById("inspCategory").textContent = groupName;
+      document.getElementById("inspTitle").textContent = item.name;
+      document.getElementById("inspDesc").textContent = item.desc;
+      document.getElementById("inspScope").textContent = item.scope;
+      document.getElementById("inspGroup").textContent = groupName;
+      document.getElementById("inspFilename").textContent = filename;
+      renderCodeBlock(item.code);
+      renderBoard();
+    }
+
+    function renderBoard() {
+      flowBoard.innerHTML = "";
+
+      let totalVisible = 0;
+      const sections = [];
+
+      GIT_DATA.forEach((pillar) => {
+        if (activePillar !== "all" && pillar.id !== activePillar) return;
+
+        const groupsGrid = document.createElement("div");
+        groupsGrid.className = "groups-grid";
+        let hasVisibleItems = false;
+
+        pillar.groups.forEach((group) => {
+          const filteredItems = group.items.filter((item) => {
+            if (!searchQuery) return true;
+            const q = searchQuery.toLowerCase();
+            return (
+              item.name.toLowerCase().includes(q) ||
+              item.desc.toLowerCase().includes(q) ||
+              item.code.toLowerCase().includes(q) ||
+              group.name.toLowerCase().includes(q)
+            );
+          });
+
+          if (filteredItems.length === 0) return;
+          hasVisibleItems = true;
+          totalVisible += filteredItems.length;
+
+          const card = document.createElement("div");
+          card.className = "group-card";
+          card.style.borderLeftColor = group.color;
+
+          const label = document.createElement("div");
+          label.className = "group-label";
+
+          const titleWrap = document.createElement("span");
+          titleWrap.className = "group-title";
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.background = group.color;
+          titleWrap.append(dot, document.createTextNode(group.name));
+
+          const countSpan = document.createElement("span");
+          countSpan.className = "group-count";
+          countSpan.textContent = `${filteredItems.length}`;
+
+          label.append(titleWrap, countSpan);
+          card.appendChild(label);
+
+          const container = document.createElement("div");
+          container.className = group.isFlow ? "hierarchy-flow" : "node-list";
+
+          filteredItems.forEach((item, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `node-chip ${selectedName === item.name ? "selected" : ""}`;
+            if (group.isFlow) {
+              const nameSpan = document.createElement("span");
+              nameSpan.textContent = item.name;
+              const tagSpan = document.createElement("span");
+              tagSpan.className = "step-tag";
+              tagSpan.textContent = item.scope.split("•")[0].trim();
+              btn.append(nameSpan, tagSpan);
+            } else {
+              btn.textContent = item.name;
+            }
+            btn.addEventListener("click", () => updateInspector(pillar.title, group.name, item));
+            container.appendChild(btn);
+
+            if (group.isFlow && idx < filteredItems.length - 1) {
+              const arrow = document.createElement("div");
+              arrow.className = "flow-arrow";
+              arrow.textContent = "↓";
+              container.appendChild(arrow);
+            }
+          });
+
+          card.appendChild(container);
+          groupsGrid.appendChild(card);
+        });
+
+        if (!hasVisibleItems) return;
+
+        const section = document.createElement("div");
+        section.className = "pillar-section";
+
+        const header = document.createElement("div");
+        header.className = "pillar-header";
+
+        const title = document.createElement("div");
+        title.className = "pillar-title";
+        title.textContent = pillar.title;
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = pillar.badge;
+
+        header.append(title, badge);
+        section.append(header, groupsGrid);
+        sections.push(section);
+      });
+
+      nodeCountEl.textContent = `${totalVisible} node${totalVisible === 1 ? "" : "s"}`;
+
+      const bar = document.createElement("div");
+      bar.className = "board-bar";
+      const leftText = document.createElement("span");
+      leftText.innerHTML = "<strong>git-tree</strong> · select any workflow step, command, or recovery mode";
+      const rightText = document.createElement("span");
+      rightText.textContent = `${totalVisible} matching`;
+      bar.append(leftText, rightText);
+      flowBoard.appendChild(bar);
+
+      if (sections.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "0 matching Git nodes. Clear filter or press Esc to reset.";
+        flowBoard.appendChild(empty);
+      } else {
+        sections.forEach((s) => flowBoard.appendChild(s));
+      }
+    }
+
+    filterButtons.addEventListener("click", (e) => {
+      const btn = e.target.closest("button.filter-btn");
+      if (!btn) return;
+      document.querySelectorAll(".filter-btn").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      activePillar = btn.dataset.pillar;
+      renderBoard();
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim();
+      renderBoard();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape" && (document.activeElement === searchInput || searchQuery)) {
+        searchInput.value = "";
+        searchQuery = "";
+        searchInput.blur();
+        renderBoard();
+      }
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      const btn = document.getElementById("copyBtn");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentCodeText).then(() => {
+          btn.textContent = "copied!";
+          setTimeout(() => (btn.textContent = "copy"), 1500);
+        });
+      }
+    });
+
+    // Initialize inspector and board from GIT_DATA
+    updateInspector(GIT_DATA[0].title, GIT_DATA[0].groups[0].name, GIT_DATA[0].groups[0].items[0]);
+  </script>
+</body>
+</html>
