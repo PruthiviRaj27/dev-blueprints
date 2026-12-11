@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cmd — dev-blueprints</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elevated: #11161f;
+      --bg-hover: #161c28;
+      --bg-inset: #080a0f;
+      --border: #232a36;
+      --border-strong: #343e4f;
+      --text: #e6edf3;
+      --text-secondary: #9ba6b5;
+      --text-muted: #6b7687;
+      --accent: #58a6ff;
+      --accent-dim: rgba(88, 166, 255, 0.12);
+      --files: #3fb950;
+      --sync: #39c5cf;
+      --pipe: #bc8cff;
+      --batch: #f778ba;
+      --net: #58a6ff;
+      --proc: #d29922;
+      --admin: #f85149;
+      --syn-kw: #ff7b72;
+      --syn-fn: #d2a8ff;
+      --syn-str: #a5d6ff;
+      --syn-var: #ffa657;
+      --syn-num: #79c0ff;
+      --syn-cmt: #6b7687;
+      --syn-op: #8b949e;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Workbench Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .breadcrumb a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.12s ease;
+    }
+
+    .breadcrumb a:hover {
+      color: var(--accent);
+    }
+
+    .breadcrumb .current {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .node-count {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .controls-bar {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filter-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    button.filter-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      padding: 0.32rem 0.68rem;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+
+    button.filter-btn:hover {
+      color: var(--text);
+    }
+
+    button.filter-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.38rem 2.3rem 0.38rem 0.7rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      min-width: 245px;
+      outline: none;
+      transition: border-color 0.12s ease;
+    }
+
+    .search-box::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-box:focus {
+      border-color: var(--accent);
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 0.05rem 0.32rem;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    /* Main Split Workbench */
+    main {
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 430px;
+      gap: 1.25rem;
+      flex: 1;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .inspector {
+        position: static !important;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .search-wrap,
+      .search-box {
+        width: 100%;
+      }
+      .node-count {
+        display: none;
+      }
+    }
+
+    /* Left Pane: Flow Board */
+    .flow-board {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .board-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.55rem 0.85rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .board-bar strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .pillar-section {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .pillar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 1rem;
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pillar-title {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+    }
+
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.85rem;
+      padding: 0.9rem;
+    }
+
+    .group-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .group-label {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .group-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .group-count {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .node-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .hierarchy-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      padding-left: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    button.node-chip {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.36rem 0.65rem;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+      text-align: left;
+    }
+
+    button.node-chip:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    button.node-chip.selected {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .hierarchy-flow button.node-chip {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .step-tag {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    button.node-chip.selected .step-tag {
+      color: var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.25rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+    }
+
+    /* Right Pane: IDE-Style Inspector */
+    .inspector {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      position: sticky;
+      top: 6.4rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inspector-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 0.9rem;
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .inspector-file {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .inspector-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .inspector-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .inspector h2 {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 0.15rem;
+    }
+
+    .inspector-desc {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .meta-table {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg-inset);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      overflow: hidden;
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meta-row:last-child {
+      border-bottom: none;
+    }
+
+    .meta-key {
+      padding: 0.42rem 0.65rem;
+      color: var(--text-muted);
+      border-right: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .meta-val {
+      padding: 0.42rem 0.65rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .code-panel {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-inset);
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.42rem 0.75rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    button.copy-btn {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.18rem 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: border-color 0.12s ease, color 0.12s ease;
+    }
+
+    button.copy-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .code-lines {
+      padding: 0.75rem 0;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.55;
+    }
+
+    .code-line {
+      display: flex;
+      padding: 0 0.85rem 0 0;
+    }
+
+    .line-num {
+      user-select: none;
+      width: 2.3rem;
+      padding-right: 0.75rem;
+      text-align: right;
+      color: var(--text-muted);
+      opacity: 0.65;
+      flex-shrink: 0;
+    }
+
+    .line-content {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .tok-kw { color: var(--syn-kw); font-weight: 600; }
+    .tok-fn { color: var(--syn-fn); }
+    .tok-str { color: var(--syn-str); }
+    .tok-var { color: var(--syn-var); }
+    .tok-num { color: var(--syn-num); }
+    .tok-cmt { color: var(--syn-cmt); font-style: italic; }
+    .tok-op { color: var(--syn-op); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 0.85rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="topbar-inner">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">~/dev-blueprints</a>
+          <span>/</span>
+          <span class="current">cmd</span>
+        </nav>
+        <div class="topbar-meta">
+          <span class="node-count" id="nodeCount">0 nodes</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="filter-tabs" id="filterButtons" role="tablist" aria-label="Windows CMD pillars">
+        <button class="filter-btn active" data-pillar="all" role="tab" aria-selected="true">all</button>
+        <button class="filter-btn" data-pillar="files" role="tab" aria-selected="false">1. files-nav</button>
+        <button class="filter-btn" data-pillar="batch" role="tab" aria-selected="false">2. pipes-batch</button>
+        <button class="filter-btn" data-pillar="network" role="tab" aria-selected="false">3. network</button>
+        <button class="filter-btn" data-pillar="system" role="tab" aria-selected="false">4. process-sys</button>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="searchInput" class="search-box" placeholder="Filter CMD (robocopy, netstat, for)..." aria-label="Filter Windows CMD nodes" />
+        <span class="kbd-hint">/</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="flow-board" id="flowBoard"></section>
+
+    <aside class="inspector" id="inspector" aria-label="Windows CMD Syntax Inspector">
+      <div class="inspector-bar">
+        <span class="inspector-file" id="inspBarTitle">inspector :: cmd.exe</span>
+        <span id="inspPillarBadge">pillar 1</span>
+      </div>
+      <div class="inspector-body">
+        <div>
+          <div class="inspector-tag" id="inspCategory"></div>
+          <h2 id="inspTitle"></h2>
+        </div>
+        <p class="inspector-desc" id="inspDesc"></p>
+        <div class="meta-table">
+          <div class="meta-row">
+            <div class="meta-key">scope</div>
+            <div class="meta-val" id="inspScope"></div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-key">group</div>
+            <div class="meta-val" id="inspGroup"></div>
+          </div>
+        </div>
+        <div class="code-panel">
+          <div class="code-header">
+            <span id="inspFilename">cmd.exe</span>
+            <button class="copy-btn" id="copyBtn" type="button">copy</button>
+          </div>
+          <div class="code-lines" id="inspCode"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>windows cmd &amp; batch scripting blueprint</span>
+      <span>press / to search · esc to reset</span>
+    </div>
+  </footer>
+
+  <script>
+    const CMD_DATA = [
+      {
+        id: "files",
+        title: "1. Filesystem, Navigation & File Operations",
+        badge: "cd / dir / robocopy / findstr",
+        groups: [
+          {
+            name: "Directory & Path Navigation",
+            color: "var(--files)",
+            items: [
+              {
+                name: "cd /d & pushd / popd",
+                scope: "Navigation • Drive & Stack",
+                file: "cmd.exe",
+                desc: "Use cd /d to switch both drive letter and folder at once, or pushd/popd to jump to a directory (including UNC paths) and return cleanly.",
+                code: "cd /d D:\\Main Apps\\dev-blueprints\n:: Save current dir, jump elsewhere, then return:\npushd C:\\Windows\\System32\npopd"
+              },
+              {
+                name: "dir /a /s /b",
+                scope: "Listing • Hidden & Bare Paths",
+                file: "cmd.exe",
+                desc: "Lists files and folders; /a shows hidden/system items, /s recurses subdirectories, and /b outputs bare full paths for scripts.",
+                code: "dir /a /o:-d\n:: Bare recursive list of all HTML files:\ndir /s /b *.html"
+              },
+              {
+                name: "mkdir / rmdir / tree",
+                scope: "Folders • Create, Prune, Map",
+                file: "cmd.exe",
+                desc: "Creates nested directories, removes directory trees (/s /q), or prints an ASCII directory tree (/f includes files).",
+                code: "mkdir build\\assets\\icons\ntree /f /a\nrmdir /s /q build"
+              }
+            ]
+          },
+          {
+            name: "File Transfer, Search & Edits",
+            color: "var(--sync)",
+            items: [
+              {
+                name: "copy / xcopy / move",
+                scope: "Files • Copy & Move",
+                file: "cmd.exe",
+                desc: "Copies or moves files; /y overwrites without prompting, and xcopy handles nested subdirectories.",
+                code: "copy /y config.example.json config.json\nxcopy /e /i /y src dist\\src\nmove /y *.log archive\\"
+              },
+              {
+                name: "robocopy",
+                scope: "Sync • Resilient Multi-Thread Copy",
+                file: "cmd.exe",
+                desc: "Robust file copy with retries, exclusions (/xd /xf), and multi-threading (/mt). Note: exit codes 0-7 indicate success.",
+                code: "robocopy src dist /e /mt:8 /r:2 /w:2 /xd node_modules .git\n:: Mirror directory (deletes extra files in dest):\nrobocopy src backup /mir"
+              },
+              {
+                name: "del / ren",
+                scope: "Cleanup & Rename • Wildcards",
+                file: "cmd.exe",
+                desc: "Deletes files (/f forces read-only, /q skips confirmation) or batch-renames filenames with wildcards.",
+                code: "del /f /q *.tmp\nren *.txt *.md"
+              },
+              {
+                name: "type / more / findstr",
+                scope: "Inspect • Read & Grep Text",
+                file: "cmd.exe",
+                desc: "Prints file contents to stdout, paginates long output, and searches files with literal (/c:) or regex (/r) patterns.",
+                code: "type .env.example\nfindstr /s /i /n \"TODO\" *.js *.html\nfindstr /r \"^ERROR\" app.log | more"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "batch",
+        title: "2. Piping, Redirection & Batch Control Flow",
+        badge: "streams / env / if / for",
+        groups: [
+          {
+            name: "Streams, Operators & Variables",
+            color: "var(--pipe)",
+            items: [
+              {
+                name: "> / >> / 2>&1",
+                scope: "Redirection • Stdout & Stderr",
+                file: "cmd.exe",
+                desc: "Redirects stdout overwrite (>), append (>>), discards output (>nul), or merges stderr into stdout (2>&1).",
+                code: "dir > files.txt\necho done >> build.log\nmytool.exe > out.log 2>&1\nping -n 1 localhost >nul 2>&1"
+              },
+              {
+                name: "| & && / ||",
+                scope: "Chaining • Pipe & Exit Status",
+                file: "cmd.exe",
+                desc: "Pipes stdout into the next command (|), chains unconditionally (&), runs next only on exit 0 (&&), or runs fallback on failure (||).",
+                code: "netstat -ano | findstr :8080\nmkdir dist && copy index.html dist\\\nping -n 1 10.0.0.5 >nul || echo Host unreachable"
+              },
+              {
+                name: "set / setx",
+                scope: "Environment • Session vs User",
+                file: "cmd.exe",
+                desc: "set changes variables for the current cmd session (/a evaluates math, /p prompts); setx writes persistently to the registry for future shells.",
+                code: "set PORT=8080\nset /a NEXT_PORT=%PORT%+1\n:: Persist for new terminals (do not run on huge PATH blindly):\nsetx APP_ENV \"staging\""
+              }
+            ]
+          },
+          {
+            name: "Batch Script Control Flow (.bat / .cmd)",
+            color: "var(--batch)",
+            items: [
+              {
+                name: "@echo off & %~dp0",
+                scope: "Script Header • Clean Paths",
+                file: "deploy.cmd",
+                desc: "Suppresses command echoing in batch scripts and resolves the script's own directory (%~dp0) regardless of caller working directory.",
+                code: "@echo off\nsetlocal\nset SCRIPT_DIR=%~dp0\necho Running from: %SCRIPT_DIR%\ncall \"%SCRIPT_DIR%build.cmd\"\nendlocal"
+              },
+              {
+                name: "if / else / errorlevel",
+                scope: "Branching • Checks & Exit Codes",
+                file: "deploy.cmd",
+                desc: "Tests file existence, string equality, variable definition, or whether the previous command returned a non-zero exit code.",
+                code: "if not exist dist mkdir dist\nif \"%1\"==\"\" (\n  echo Usage: deploy.cmd ^<env^>\n  exit /b 1\n) else (\n  echo Deploying to %1\n)"
+              },
+              {
+                name: "for /f & for /r",
+                scope: "Iteration • Files & Command Output",
+                file: "deploy.cmd",
+                desc: "Loops over lines of files or command output (for /f) or walks directory trees (for /r). Use %%i in .cmd files and %i interactively.",
+                code: ":: Parse lines from command output:\nfor /f \"tokens=1,2 delims=:\" %%a in ('ipconfig ^| findstr IPv4') do (\n  echo %%b\n)\n:: Loop over all .log files recursively:\nfor /r %%f in (*.log) do echo %%~nxf"
+              },
+              {
+                name: "EnableDelayedExpansion",
+                scope: "Loop Vars • !VAR! Syntax",
+                file: "deploy.cmd",
+                desc: "Evaluates variables at execution time (!COUNT!) instead of parse time (%COUNT%) so counters and mutations work inside parenthesized blocks.",
+                code: "@echo off\nsetlocal EnableDelayedExpansion\nset COUNT=0\nfor %%f in (*.html) do (\n  set /a COUNT+=1\n  echo [!COUNT!] %%f\n)\nendlocal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "network",
+        title: "3. Networking, DNS & Port Diagnostics",
+        badge: "ipconfig / netstat / curl / netsh",
+        groups: [
+          {
+            name: "DNS & Reachability Diagnostics",
+            color: "var(--net)",
+            items: [
+              {
+                name: "ipconfig /all /flushdns",
+                scope: "Adapters • IP, Gateway & DNS Cache",
+                file: "cmd.exe",
+                desc: "Displays full NIC, DHCP, and DNS server details or clears the local Windows DNS resolver cache.",
+                code: "ipconfig /all\nipconfig /flushdns\nipconfig /displaydns | findstr \"Record Name\""
+              },
+              {
+                name: "ping / tracert / pathping",
+                scope: "Latency • ICMP & Hop Trace",
+                file: "cmd.exe",
+                desc: "Checks host reachability, traces network hops to a destination (-d skips DNS lookup for speed), or measures per-hop packet loss.",
+                code: "ping -n 4 1.1.1.1\ntracert -d api.github.com\npathping -n 1.1.1.1"
+              },
+              {
+                name: "nslookup",
+                scope: "DNS • A, MX, TXT Queries",
+                file: "cmd.exe",
+                desc: "Queries default or specific DNS servers to verify A/AAAA, CNAME, MX, or TXT records.",
+                code: "nslookup example.com\nnslookup -type=TXT example.com 8.8.8.8"
+              }
+            ]
+          },
+          {
+            name: "Ports, HTTP & Firewall Control",
+            color: "var(--sync)",
+            items: [
+              {
+                name: "netstat -ano",
+                scope: "Sockets • Find Port Owner PID",
+                file: "cmd.exe",
+                desc: "Lists all listening ports and active TCP/UDP connections numerically along with the owning Process ID (PID).",
+                code: "netstat -ano | findstr :3000\n:: Match PID to executable name:\ntasklist /fi \"PID eq 14820\""
+              },
+              {
+                name: "curl.exe",
+                scope: "HTTP • Built-in CLI Client",
+                file: "cmd.exe",
+                desc: "Windows 10/11 ships native curl.exe; use -I for headers, -sS for clean script output, and -X/-H/-d for API testing.",
+                code: "curl.exe -sSI https://api.github.com\ncurl.exe -sS -X POST https://httpbin.org/post ^\n  -H \"Content-Type: application/json\" ^\n  -d \"{\\\"ok\\\":true}\""
+              },
+              {
+                name: "netsh",
+                scope: "Network Config • Firewall & Proxy",
+                file: "cmd.exe",
+                desc: "Inspects WinHTTP proxy settings, Wi-Fi profiles, port-forwarding rules, or Windows Defender Firewall rules.",
+                code: "netsh winhttp show proxy\nnetsh interface portproxy show all\nnetsh advfirewall firewall show rule name=all dir=in"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "system",
+        title: "4. Processes, Services & System Admin",
+        badge: "tasklist / taskkill / sc / schtasks",
+        groups: [
+          {
+            name: "Process & Service Control Flow",
+            color: "var(--proc)",
+            isFlow: true,
+            items: [
+              {
+                name: "tasklist",
+                scope: "Step 1 • Inspect Running Processes",
+                file: "cmd.exe",
+                desc: "Lists running processes with PID, session, and memory usage; supports filters (/fi) and verbose mode (/v).",
+                code: "tasklist /fi \"imagename eq node.exe\"\ntasklist /v /fo table"
+              },
+              {
+                name: "taskkill",
+                scope: "Step 2 • Terminate Process",
+                file: "cmd.exe",
+                desc: "Stops processes by PID or image name; /t terminates child processes and /f forces termination.",
+                code: "taskkill /pid 14820\n:: Force-kill process tree by executable name:\ntaskkill /f /t /im node.exe"
+              },
+              {
+                name: "sc query / start / stop",
+                scope: "Step 3 • Windows Services",
+                file: "cmd.exe",
+                desc: "Queries, starts, stops, or configures background Windows services via the Service Control Manager.",
+                code: "sc query state= all | findstr SERVICE_NAME\nsc query w32time\nsc stop MyAppService && sc start MyAppService"
+              }
+            ]
+          },
+          {
+            name: "System Info, Paths & Maintenance",
+            color: "var(--admin)",
+            items: [
+              {
+                name: "where / whoami / systeminfo",
+                scope: "Environment • Identity & Binaries",
+                file: "cmd.exe",
+                desc: "Resolves which executable PATH finds first (where), checks current user/admin groups (whoami /groups), and prints OS build/uptime.",
+                code: "where node git python\nwhoami /priv\nsysteminfo | findstr /B /C:\"OS Name\" /C:\"OS Version\" /C:\"System Boot Time\""
+              },
+              {
+                name: "schtasks",
+                scope: "Automation • Scheduled Jobs",
+                file: "cmd.exe",
+                desc: "Creates, queries, runs, or deletes scheduled background tasks directly from the command line.",
+                code: "schtasks /query /fo table\nschtasks /create /tn \"NightlyBackup\" /tr \"D:\\scripts\\backup.cmd\" /sc daily /st 02:00\nschtasks /run /tn \"NightlyBackup\""
+              },
+              {
+                name: "sfc /scannow & dism",
+                scope: "Repair • OS Integrity (Admin)",
+                file: "cmd.exe",
+                desc: "Repairs corrupted Windows component store and protected system files (run from an elevated Administrator prompt).",
+                code: "DISM /Online /Cleanup-Image /RestoreHealth\nsfc /scannow"
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const CMD_KEYWORDS = new Set([
+      "cd", "pushd", "popd", "dir", "mkdir", "rmdir", "tree", "copy", "xcopy",
+      "robocopy", "move", "del", "erase", "ren", "type", "more", "findstr",
+      "set", "setx", "echo", "setlocal", "endlocal", "EnableDelayedExpansion",
+      "if", "not", "exist", "else", "exit", "call", "for", "in", "do",
+      "ipconfig", "ping", "tracert", "pathping", "nslookup", "netstat",
+      "curl", "curl.exe", "netsh", "tasklist", "taskkill", "sc", "where",
+      "whoami", "systeminfo", "schtasks", "DISM", "sfc", "nul", "off"
+    ]);
+
+    let activePillar = "all";
+    let searchQuery = "";
+    let selectedName = CMD_DATA[0].groups[0].items[0].name;
+    let currentCodeText = "";
+
+    const flowBoard = document.getElementById("flowBoard");
+    const searchInput = document.getElementById("searchInput");
+    const filterButtons = document.getElementById("filterButtons");
+    const nodeCountEl = document.getElementById("nodeCount");
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function highlightLine(line) {
+      const trimmed = line.trimStart();
+      if (trimmed.startsWith("::") || /^rem\b/i.test(trimmed)) {
+        return `<span class="tok-cmt">${escapeHtml(line)}</span>`;
+      }
+
+      const tokenRegex = /("[^"]*"|%%~?[A-Za-z0-9]+|%~?[A-Za-z0-9_]+%?|![A-Za-z0-9_]+!|\/[A-Za-z0-9?:_-]+|--?[A-Za-z0-9-]+|\b[A-Za-z_][A-Za-z0-9_.]*\b|\b\d+\b|2>&1|>>|&&|\|\||[()|>&^@=])/g;
+      let result = "";
+      let lastIndex = 0;
+
+      for (const match of line.matchAll(tokenRegex)) {
+        const idx = match.index;
+        if (idx > lastIndex) {
+          result += escapeHtml(line.slice(lastIndex, idx));
+        }
+
+        const token = match[0];
+        const escaped = escapeHtml(token);
+
+        if (token.startsWith("\"")) {
+          result += `<span class="tok-str">${escaped}</span>`;
+        } else if (token.startsWith("%") || token.startsWith("!")) {
+          result += `<span class="tok-var">${escaped}</span>`;
+        } else if (token.startsWith("/") || token.startsWith("-")) {
+          result += `<span class="tok-fn">${escaped}</span>`;
+        } else if (CMD_KEYWORDS.has(token) || CMD_KEYWORDS.has(token.toLowerCase())) {
+          result += `<span class="tok-kw">${escaped}</span>`;
+        } else if (/^\d+$/.test(token)) {
+          result += `<span class="tok-num">${escaped}</span>`;
+        } else if (/^(?:2>&1|>>|&&|\|\||[()|>&^@=])$/.test(token)) {
+          result += `<span class="tok-op">${escaped}</span>`;
+        } else {
+          result += escaped;
+        }
+
+        lastIndex = idx + token.length;
+      }
+
+      if (lastIndex < line.length) {
+        result += escapeHtml(line.slice(lastIndex));
+      }
+      return result || " ";
+    }
+
+    function renderCodeBlock(code) {
+      currentCodeText = code;
+      const codeContainer = document.getElementById("inspCode");
+      codeContainer.innerHTML = "";
+
+      code.split("\n").forEach((line, idx) => {
+        const row = document.createElement("div");
+        row.className = "code-line";
+
+        const num = document.createElement("span");
+        num.className = "line-num";
+        num.textContent = String(idx + 1);
+
+        const content = document.createElement("span");
+        content.className = "line-content";
+        content.innerHTML = highlightLine(line);
+
+        row.append(num, content);
+        codeContainer.appendChild(row);
+      });
+    }
+
+    function updateInspector(pillarTitle, groupName, item) {
+      selectedName = item.name;
+      const pillarNum = pillarTitle.split(".")[0].trim();
+      const filename = item.file || "cmd.exe";
+
+      document.getElementById("inspBarTitle").textContent = `inspector :: ${filename}`;
+      document.getElementById("inspPillarBadge").textContent = `pillar ${pillarNum}`;
+      document.getElementById("inspCategory").textContent = groupName;
+      document.getElementById("inspTitle").textContent = item.name;
+      document.getElementById("inspDesc").textContent = item.desc;
+      document.getElementById("inspScope").textContent = item.scope;
+      document.getElementById("inspGroup").textContent = groupName;
+      document.getElementById("inspFilename").textContent = filename;
+      renderCodeBlock(item.code);
+      renderBoard();
+    }
+
+    function renderBoard() {
+      flowBoard.innerHTML = "";
+
+      let totalVisible = 0;
+      const sections = [];
+
+      CMD_DATA.forEach((pillar) => {
+        if (activePillar !== "all" && pillar.id !== activePillar) return;
+
+        const groupsGrid = document.createElement("div");
+        groupsGrid.className = "groups-grid";
+        let hasVisibleItems = false;
+
+        pillar.groups.forEach((group) => {
+          const filteredItems = group.items.filter((item) => {
+            if (!searchQuery) return true;
+            const q = searchQuery.toLowerCase();
+            return (
+              item.name.toLowerCase().includes(q) ||
+              item.desc.toLowerCase().includes(q) ||
+              item.code.toLowerCase().includes(q) ||
+              group.name.toLowerCase().includes(q)
+            );
+          });
+
+          if (filteredItems.length === 0) return;
+          hasVisibleItems = true;
+          totalVisible += filteredItems.length;
+
+          const card = document.createElement("div");
+          card.className = "group-card";
+          card.style.borderLeftColor = group.color;
+
+          const label = document.createElement("div");
+          label.className = "group-label";
+
+          const titleWrap = document.createElement("span");
+          titleWrap.className = "group-title";
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.background = group.color;
+          titleWrap.append(dot, document.createTextNode(group.name));
+
+          const countSpan = document.createElement("span");
+          countSpan.className = "group-count";
+          countSpan.textContent = `${filteredItems.length}`;
+
+          label.append(titleWrap, countSpan);
+          card.appendChild(label);
+
+          const container = document.createElement("div");
+          container.className = group.isFlow ? "hierarchy-flow" : "node-list";
+
+          filteredItems.forEach((item, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `node-chip ${selectedName === item.name ? "selected" : ""}`;
+            if (group.isFlow) {
+              const nameSpan = document.createElement("span");
+              nameSpan.textContent = item.name;
+              const tagSpan = document.createElement("span");
+              tagSpan.className = "step-tag";
+              tagSpan.textContent = item.scope.split("•")[0].trim();
+              btn.append(nameSpan, tagSpan);
+            } else {
+              btn.textContent = item.name;
+            }
+            btn.addEventListener("click", () => updateInspector(pillar.title, group.name, item));
+            container.appendChild(btn);
+
+            if (group.isFlow && idx < filteredItems.length - 1) {
+              const arrow = document.createElement("div");
+              arrow.className = "flow-arrow";
+              arrow.textContent = "↓";
+              container.appendChild(arrow);
+            }
+          });
+
+          card.appendChild(container);
+          groupsGrid.appendChild(card);
+        });
+
+        if (!hasVisibleItems) return;
+
+        const section = document.createElement("div");
+        section.className = "pillar-section";
+
+        const header = document.createElement("div");
+        header.className = "pillar-header";
+
+        const title = document.createElement("div");
+        title.className = "pillar-title";
+        title.textContent = pillar.title;
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = pillar.badge;
+
+        header.append(title, badge);
+        section.append(header, groupsGrid);
+        sections.push(section);
+      });
+
+      nodeCountEl.textContent = `${totalVisible} node${totalVisible === 1 ? "" : "s"}`;
+
+      const bar = document.createElement("div");
+      bar.className = "board-bar";
+      const leftText = document.createElement("span");
+      leftText.innerHTML = "<strong>cmd-tree</strong> · select any command, redirection, or batch construct";
+      const rightText = document.createElement("span");
+      rightText.textContent = `${totalVisible} matching`;
+      bar.append(leftText, rightText);
+      flowBoard.appendChild(bar);
+
+      if (sections.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "0 matching CMD nodes. Clear filter or press Esc to reset.";
+        flowBoard.appendChild(empty);
+      } else {
+        sections.forEach((s) => flowBoard.appendChild(s));
+      }
+    }
+
+    filterButtons.addEventListener("click", (e) => {
+      const btn = e.target.closest("button.filter-btn");
+      if (!btn) return;
+      document.querySelectorAll(".filter-btn").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      activePillar = btn.dataset.pillar;
+      renderBoard();
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim();
+      renderBoard();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape" && (document.activeElement === searchInput || searchQuery)) {
+        searchInput.value = "";
+        searchQuery = "";
+        searchInput.blur();
+        renderBoard();
+      }
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      const btn = document.getElementById("copyBtn");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentCodeText).then(() => {
+          btn.textContent = "copied!";
+          setTimeout(() => (btn.textContent = "copy"), 1500);
+        });
+      }
+    });
+
+    // Initialize inspector and board from CMD_DATA
+    updateInspector(CMD_DATA[0].title, CMD_DATA[0].groups[0].name, CMD_DATA[0].groups[0].items[0]);
+  </script>
+</body>
+</html>

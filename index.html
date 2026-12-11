@@ -444,6 +444,7 @@
           <button class="tab" data-cat="Database" role="tab" aria-selected="false">database</button>
           <button class="tab" data-cat="Cloud" role="tab" aria-selected="false">cloud</button>
           <button class="tab" data-cat="DevOps" role="tab" aria-selected="false">devops</button>
+          <button class="tab" data-cat="System" role="tab" aria-selected="false">system</button>
         </div>
         <div class="search-wrap">
           <input type="text" id="searchInput" class="search-input" placeholder="Filter blueprints (SQL, IAM, Git)..." aria-label="Search blueprints" />
@@ -504,6 +505,14 @@
         href: "./docker/",
         description: "Step-by-step flow from Dockerfile build stages and image layers to container networking, volumes, and Compose orchestration.",
         tags: ["Multi-stage Build", "Volumes", "Bridge Network", "Compose"]
+      },
+      {
+        title: "Windows CMD & Batch Reference",
+        category: "System",
+        status: "live",
+        href: "./cmd/",
+        description: "Essential cmd.exe filesystem ops, robocopy sync, stream piping, batch control flow (FOR / IF), networking diagnostics, and process/service control.",
+        tags: ["robocopy", "for /f & pipes", "netstat -ano", "taskkill / sc"]
       }
     ];
 
